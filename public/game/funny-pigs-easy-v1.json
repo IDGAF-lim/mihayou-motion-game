@@ -1,0 +1,69 @@
+{
+  "chartId": "funny-pigs-easy-v1",
+  "audio": "funny-pigs.mp3",
+  "durationMs": 30041,
+  "difficulty": "easy",
+  "judgementWindowMs": 220,
+  "obstacles": [
+    {
+      "id": "001",
+      "hitTimeMs": 852,
+      "type": "ground"
+    },
+    {
+      "id": "002",
+      "hitTimeMs": 2142,
+      "type": "ground"
+    },
+    {
+      "id": "003",
+      "hitTimeMs": 4244,
+      "type": "overhead"
+    },
+    {
+      "id": "004",
+      "hitTimeMs": 5944,
+      "type": "overhead"
+    },
+    {
+      "id": "005",
+      "hitTimeMs": 8391,
+      "type": "ground"
+    },
+    {
+      "id": "006",
+      "hitTimeMs": 10737,
+      "type": "ground"
+    },
+    {
+      "id": "007",
+      "hitTimeMs": 12631,
+      "type": "ground"
+    },
+    {
+      "id": "008",
+      "hitTimeMs": 14961,
+      "type": "overhead"
+    },
+    {
+      "id": "009",
+      "hitTimeMs": 18225,
+      "type": "ground"
+    },
+    {
+      "id": "010",
+      "hitTimeMs": 20564,
+      "type": "overhead"
+    },
+    {
+      "id": "011",
+      "hitTimeMs": 24126,
+      "type": "ground"
+    },
+    {
+      "id": "012",
+      "hitTimeMs": 26748,
+      "type": "overhead"
+    }
+  ]
+}

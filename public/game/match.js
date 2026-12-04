@@ -8,6 +8,11 @@
   function chartFor(base, difficulty) {
     const level = levels[difficulty];
     if (!level) throw Error('难度无效');
+    if (base?.charts?.[difficulty]) {
+      const chart = JSON.parse(JSON.stringify(base.charts[difficulty]));
+      chart.judgementWindowMs = level.windowMs;
+      return chart;
+    }
     const chart = JSON.parse(JSON.stringify(base));
     chart.difficulty = difficulty;
     chart.chartId = base.chartId.replace(/-normal-v1$/, '') + '-' + difficulty + '-v2';
@@ -39,8 +44,11 @@
       const failed = state.obstacles.find(o => o.status === 'missed');
       this.results.push({
         name: this.currentName, passed: state.passedCount, total: state.obstacles.length,
-        survivedMs: Math.round(failed?.hitTimeMs ?? Math.min(state.musicTimeMs, state.durationMs)),
-        clear: state.ending.kind === 'clear', offsetMs: state.offsetMs
+        survivedMs: Math.round(state.ending.kind === 'clear'
+          ? state.durationMs
+          : Math.min(state.musicTimeMs, state.durationMs)),
+        clear: state.ending.kind === 'clear', offsetMs: state.offsetMs,
+        lives: state.lives ?? 0, maxLives: state.maxLives ?? 3, missed: state.missedCount ?? (failed ? 1 : 0)
       });
       return true;
     }
@@ -48,8 +56,10 @@
       if (!this.complete) return '';
       if (this.mode === 'single') return this.results[0].clear ? '通关' : '本局结束';
       const [a, b] = this.results;
-      if (a.clear && b.clear) return '平局 · 两人均通关';
-      const difference = Number(a.clear) - Number(b.clear) || a.passed - b.passed || a.survivedMs - b.survivedMs;
+      const difference = Number(a.clear) - Number(b.clear) ||
+        (a.clear ? a.passed - b.passed || a.lives - b.lives
+          : a.passed - b.passed || a.survivedMs - b.survivedMs);
+      if (difference === 0 && a.clear && b.clear) return '平局 · 两人均通关';
       return difference === 0 ? '平局' : `${(difference > 0 ? a : b).name} 获胜`;
     }
   }

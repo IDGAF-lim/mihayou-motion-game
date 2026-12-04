@@ -1,8 +1,10 @@
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('stage'),scene=new MihayouCatScene.Scene(canvas);
-let audioContext,buffer,source,origin=0,held=0,seq=0,generation=0,audioReady=false,audioDuration=30000,audioName='funny-pigs.mp3',currentRunId=null,serverConnected=false,calibration=null;
+let audioContext,buffer,source,origin=0,held=0,seq=0,generation=0,audioLoadTicket=0,audioReady=false,audioDuration=0,audioName='',currentRunId=null,serverConnected=false,calibration=null;
 let match=null,recordedRound=false,hadSensor=false,latestOffset=null,bleConnection=null,bleRequired=false,bleSession=null,bleConnecting=false;
+let lastMissedCount=0;
+const songs=window.MIHAYOU_SONGS||[];
 const bleMotion=new MihayouBleSensor.MotionInput(
  action=>{if(bleConnection&&!bleConnection.closed)handleIncoming({...action,phoneSessionId:bleSession,sessionId:core.sessionId});},
  state=>{$('ble-status').textContent=state;core.emit();}
@@ -10,11 +12,17 @@ const bleMotion=new MihayouBleSensor.MotionInput(
 const icons=()=>window.lucide?.createIcons();
 function buttonLabel(id,text){const button=$(id);const label=button.querySelector('span');if(label)label.textContent=text;else button.textContent=text;}
 function selectedMode(){return document.querySelector('input[name="mode"]:checked').value;}
+function currentSong(){return songs.find(song=>song.id===$('song').value)||songs[0];}
+function selectedChart(difficulty=$('difficulty').value){return MihayouMatch.chartFor(currentSong(),difficulty);}
 function refreshSetup(){
- const level=MihayouMatch.levels[$('difficulty').value],chart=MihayouMatch.chartFor(window.DEMO_CHART,$('difficulty').value);
+ const song=currentSong();if(!song)return;
+ const level=MihayouMatch.levels[$('difficulty').value],chart=selectedChart();
+ scene.setSong(song.id);
+ $('track-eyebrow').textContent=`${song.title} · ${(song.durationMs/1000).toFixed(0)} s`;
+ $('header-song').textContent=song.title;
  $('player-names').hidden=selectedMode()!=='versus';
  $('difficulty-detail').textContent=`${chart.obstacles.length} 个障碍 · ±${level.windowMs} ms`;
- $('chart-footer').textContent=`Funny Pigs · ${level.label} · ${chart.obstacles.length} 个障碍`;
+ $('chart-footer').textContent=`${song.title} · ${level.label} · ${chart.obstacles.length} 个障碍`;
 }
 function showResults(){
  $('results').hidden=!match?.results.length;
@@ -23,17 +31,40 @@ function showResults(){
  $('result-rows').replaceChildren();
  for(const r of match.results){
   const tr=document.createElement('tr');
-  for(const value of [r.name,`${r.passed} / ${r.total}`,`${(r.survivedMs/1000).toFixed(2)} s`,r.clear?'通关':'碰撞']){
+  for(const value of [r.name,`${r.passed} / ${r.total}`,`${(r.survivedMs/1000).toFixed(2)} s`,`${r.lives} / ${r.maxLives}`,r.clear?'通关':'本局结束']){
    const td=document.createElement('td');td.textContent=value;tr.append(td);
   }
   $('result-rows').append(tr);
  }
 }
-const core=new MihayouCore.Core({musicTime:()=>audioContext?Math.max(0,MihayouLink.toMusicTimeMs({receivedAtMs:performance.now()},audioContext,origin)):0,lateArrivalGraceMs:250});
+const core=new MihayouCore.Core({musicTime:()=>audioContext?Math.max(0,MihayouLink.toMusicTimeMs({receivedAtMs:performance.now()},audioContext,origin)):0,lateArrivalGraceMs:250,canFinishClear:time=>time>=scene.traversalEndMs});
 const log=t=>{$('log').textContent=(t+'\n'+$('log').textContent).slice(0,5000);};
 function halt(){if(source){source.onended=null;try{source.stop();}catch{}source.disconnect();source=null;}}
 function playAt(ms){halt();origin=audioContext.currentTime-ms/1000;if(ms<buffer.duration*1000){source=audioContext.createBufferSource();source.buffer=buffer;source.connect(audioContext.destination);source.start(0,ms/1000);}}
-async function decode(bytes,name){audioContext??=new AudioContext();const next=await audioContext.decodeAudioData(bytes);buffer=next;audioDuration=next.duration*1000;audioName=name;audioReady=true;}
+async function loadSongAudio(song=currentSong()){
+ const ticket=++audioLoadTicket;
+ generation++;halt();buffer=null;audioReady=false;audioDuration=0;audioName='';
+ buttonLabel('start','加载音轨中…');
+ core.loadChart(selectedChart());
+ refreshSetup();core.emit();
+ try{
+  const response=await fetch(song.audio);
+  if(!response.ok)throw Error(`${song.title} 音轨读取失败`);
+  const bytes=await response.arrayBuffer();
+  audioContext??=new AudioContext();
+  const decoded=await audioContext.decodeAudioData(bytes);
+  if(ticket!==audioLoadTicket)return;
+  const duration=decoded.duration*1000;
+  if(Math.abs(duration-song.durationMs)>100)throw Error('音频长度与曲库记录不符（允许误差100ms）');
+  buffer=decoded;audioDuration=duration;audioName=song.audio;audioReady=true;
+  buttonLabel('start','开始');core.loadChart(selectedChart());core.emit();
+  log(`${song.title} 音轨已就绪`);
+ }catch(error){
+  if(ticket!==audioLoadTicket)return;
+  audioReady=false;buttonLabel('start','音轨加载失败');
+  log(error.message);$('feedback').textContent='请检查曲库音轨文件，并通过电脑服务的 /game/ 页面打开。';core.emit();
+ }
+}
 async function start(){
  if(calibration||['playing','paused'].includes(core.phase))return;
  const ticket=++generation;
@@ -48,7 +79,7 @@ async function start(){
    if(latestOffset!==null)core.offset=latestOffset;
    match=new MihayouMatch.Match({mode:selectedMode(),difficulty:$('difficulty').value,names:[$('name-1').value,$('name-2').value]});
    match.offsetMs=core.offset;
-   core.loadChart(MihayouMatch.chartFor(window.DEMO_CHART,match.difficulty));
+   core.loadChart(selectedChart(match.difficulty));
   }
   if(Math.abs(audioDuration-core.chart.durationMs)>100)throw Error('音频长度与谱面不符（允许误差100ms）');
   if(audioName!==core.chart.audio)throw Error('音频与谱面不匹配：'+core.chart.audio);
@@ -60,7 +91,7 @@ async function start(){
   $('feedback').textContent=match.currentName+' · 开始';
  }catch(e){halt();log(e.message);$('feedback').textContent=e.message;}
 }
-function receiveAction(a){const result=core.receiveAction(a);if(core.phase==='ended'){log(JSON.stringify(result));return result;}$('feedback').textContent=result.accepted?(result.matched?'通过 '+result.matched+' · 偏差 '+Math.round(result.errorMs)+'ms':'动作已接收，未命中障碍'):'动作未接纳：'+result.reason;log(JSON.stringify(result));return result;}
+function receiveAction(a){const result=core.receiveAction(a);if(core.phase==='ended'){log(JSON.stringify(result));return result;}if(result.reason==='collision'){const s=core.getState();$('feedback').textContent=`撞到障碍！剩余生命 ${s.lives} / ${s.maxLives}`;}else $('feedback').textContent=result.accepted?(result.matched?'通过 '+result.matched+' · 偏差 '+Math.round(result.errorMs)+'ms':'动作已接收，未命中障碍'):'动作未接纳：'+result.reason;log(JSON.stringify(result));return result;}
 function handleIncoming(a){
  if(calibration){
   const time=a?.receivedAtMs;
@@ -88,7 +119,7 @@ core.subscribe(s=>{
  $('phase').textContent={ready:'准备',playing:'进行中',paused:'已暂停',ended:'已结束'}[s.phase];$('timer').textContent=`${(s.musicTimeMs/1000).toFixed(2)} / ${(s.durationMs/1000).toFixed(2)} s`;$('score').textContent='通过 '+s.passedCount;$('session').textContent=s.sessionId||'尚未开始';
  const competitionLocked=match?.mode==='versus'&&!match.complete;
  const setupLocked=['playing','paused'].includes(s.phase)||!!competitionLocked;
- $('mode-options').disabled=$('difficulty').disabled=$('name-1').disabled=$('name-2').disabled=setupLocked;
+ $('mode-options').disabled=$('song').disabled=$('difficulty').disabled=$('name-1').disabled=$('name-2').disabled=setupLocked;
  $('offset').disabled=$('offset-slider').disabled=s.phase!=='ready'||calibration?.mode==='auto'||competitionLocked;
  const bleUnavailable=bleRequired&&(!bleConnection||bleConnection.closed||!bleMotion.ready);
  $('auto-calibrate').disabled=$('practice').disabled=!audioReady||s.phase!=='ready'||!!calibration||competitionLocked||bleUnavailable;
@@ -105,21 +136,28 @@ core.subscribe(s=>{
   if(!recordedRound){recordedRound=true;if(match?.record(s))showResults();}
   $('feedback').textContent=({clear:'通关！',dead:'碰撞，本局结束。',interrupted:'本局已中断，成绩无效。'}[s.ending.kind])+` 通过 ${s.passedCount} / ${s.obstacles.length}。`;
  }
+ if(s.missedCount>lastMissedCount&&s.phase==='playing')$('feedback').textContent=`撞到障碍！剩余生命 ${s.lives} / ${s.maxLives}`;
+ lastMissedCount=s.missedCount;
+ const lives=$('lives');lives.replaceChildren();
+ for(let i=0;i<s.maxLives;i++){const heart=document.createElement('img');heart.src=i<s.lives?'assets/heart-full.png':'assets/heart-empty.png';heart.alt='';heart.width=18;heart.height=18;lives.append(heart);}
+ lives.setAttribute('aria-label',`剩余生命 ${s.lives}/${s.maxLives}`);
  const next=s.phase==='ended'&&s.ending?.validScore&&match?.mode==='versus'&&!match.complete;
  $('next-player').hidden=!next;$('start').hidden=!!next;
  if(next)buttonLabel('next-player','交给 '+match.currentName);
  $('current-player').textContent=next?'下一位：'+match.currentName:match?match.currentName:'玩家 1';
- scene.setState(s,MihayouMatch.levels[match?.difficulty||$('difficulty').value].speed);
+ scene.setState(s,MihayouMatch.levels[match?.difficulty||$('difficulty').value].speed,currentSong()?.id);
 });
 $('start').onclick=start;$('pause').onclick=async()=>{bleMotion.resetMotion();if(core.phase==='playing'){core.pause();held=core.time;halt();}else if(core.phase==='paused'){const ticket=++generation;await audioContext.resume();if(ticket!==generation||core.phase!=='paused')return;playAt(held);core.resume();canvas.focus({preventScroll:true});}};
 $('stop').onclick=()=>{generation++;core.interrupt('手动结束');};
-$('ready').onclick=()=>{generation++;stopCalibration();halt();match=null;recordedRound=false;showResults();if(latestOffset!==null){core.offset=latestOffset;showOffset(latestOffset);}core.loadChart(MihayouMatch.chartFor(window.DEMO_CHART,$('difficulty').value));$('feedback').textContent='准备就绪';};
+$('ready').onclick=()=>{generation++;stopCalibration();halt();match=null;recordedRound=false;lastMissedCount=0;showResults();if(latestOffset!==null){core.offset=latestOffset;showOffset(latestOffset);}core.loadChart(selectedChart());$('feedback').textContent='准备就绪';};
 $('next-player').onclick=()=>{generation++;halt();if(bleRequired){bleMotion.reset();$('ble-status').textContent='交接手机后请重新校准动作';}core.ready();core.setCalibration(match.offsetMs);showOffset(match.offsetMs);$('feedback').textContent='请把手机交给 '+match.currentName;};
-$('difficulty').onchange=()=>{match=null;showResults();refreshSetup();core.loadChart(MihayouMatch.chartFor(window.DEMO_CHART,$('difficulty').value));};
+$('difficulty').onchange=()=>{match=null;showResults();refreshSetup();core.loadChart(selectedChart());};
+for(const song of songs){const option=document.createElement('option');option.value=song.id;option.textContent=song.title;$('song').append(option);}
+$('song').onchange=()=>{match=null;recordedRound=false;lastMissedCount=0;showResults();loadSongAudio(currentSong());};
 for(const radio of document.querySelectorAll('input[name="mode"]'))radio.onchange=()=>{match=null;showResults();refreshSetup();};
 $('export-score').onclick=()=>{
  if(!match?.results.length)return;
- const data={exportedAt:new Date().toISOString(),mode:match.mode,difficulty:match.difficulty,chartId:core.chart.chartId,offsetMs:match.offsetMs,verdict:match.verdict(),results:match.results};
+ const data={exportedAt:new Date().toISOString(),mode:match.mode,difficulty:match.difficulty,songId:currentSong().id,songTitle:currentSong().title,chartId:core.chart.chartId,offsetMs:match.offsetMs,verdict:match.verdict(),results:match.results};
  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),anchor=document.createElement('a');
  anchor.href=url;anchor.download='mihayou-scores.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
@@ -282,8 +320,8 @@ window.addEventListener('mihayou-link:phone-state',e=>{
  hadSensor=!!sensors.length;
 });
 window.Mihayou=Object.freeze({receiveAction:handleIncoming,getState:()=>core.getState(),subscribe:fn=>core.subscribe(fn),start,restart:start,setCalibration:ms=>{$('offset').value=ms;return applyOffset();},loadChart:c=>core.loadChart(c),ready:()=>{$('ready').click();},interrupt:reason=>{stopCalibration();core.interrupt(reason);}});
- refreshSetup();core.loadChart(MihayouMatch.chartFor(window.DEMO_CHART,$('difficulty').value));try{const n=Number(localStorage.getItem('mihayou.offset')||0);core.setCalibration(n);showOffset(core.offset);}catch{}
- fetch('funny-pigs.mp3').then(r=>{if(!r.ok)throw Error('funny pigs 音轨读取失败');return r.arrayBuffer();}).then(b=>decode(b,'funny-pigs.mp3')).then(()=>{core.emit();log('funny pigs 普通谱面已就绪');}).catch(e=>{log(e.message);$('start').textContent='音轨加载失败';$('feedback').textContent='请通过电脑服务的 /game/ 页面打开，不要直接双击 HTML。';});
+ refreshSetup();core.loadChart(selectedChart());try{const n=Number(localStorage.getItem('mihayou.offset')||0);core.setCalibration(n);showOffset(core.offset);}catch{}
+ loadSongAudio(currentSong());
  MihayouLink.connect(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws`,{allowLegacy:true,onAction:action=>{if(!bleRequired)handleIncoming(action);}});
  scene.load().then(()=>{core.emit();log('0.6.0 猫猫素材已就绪');}).catch(error=>{
   scene.error=error.message;log(error.message);$('feedback').textContent=error.message+'，请刷新页面重试';core.emit();

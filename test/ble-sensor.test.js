@@ -49,6 +49,20 @@ test('desktop detector calibrates direction, emits one action, then waits for co
   assert.equal(actions[1].action, 'swing_down');
 });
 
+test('380ms cooldown overlaps the stillness interval so 459ms chart gaps are reachable', () => {
+  const { detector, actions, api } = taught();
+  assert.equal(api.SETTINGS.cooldownMs, 380);
+  detector.sample(0, 6, 0, 760);
+  detector.sample(0, 6, 0, 780);
+  detector.sample(0, 6, 0, 800);
+  for (let time = 820; time <= 1180; time += 20) detector.sample(0, 0, 0, time);
+  detector.sample(0, 6, 0, 1200);
+  detector.sample(0, 6, 0, 1220);
+  detector.sample(0, 6, 0, 1240);
+  assert.equal(actions.length, 2);
+  assert.ok(actions[1].sensorTimeMs - actions[0].sensorTimeMs <= 459);
+});
+
 test('desktop detector rejects perpendicular and subthreshold motion', () => {
   const { detector, actions } = taught();
   detector.sample(6, 0, 0, 760);

@@ -21,6 +21,7 @@ fieldset label{display:flex;align-items:center;gap:5px}input[type=radio]{min-hei
 .offset-controls{margin-top:12px}#offset{width:88px}#offset-slider{padding:0;flex:1 1 180px;min-width:120px;accent-color:var(--accent)}
 .calibration-status{display:flex;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:10px;min-height:22px}
 .stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 0;color:#c4c4e8;font-size:14px}
+.stats #lives{display:inline-flex;align-items:center;gap:3px;min-width:78px}.stats #lives img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
 canvas{display:block;width:100%;aspect-ratio:1000/360;background:#05070a;border:1px solid #6464ff4d;border-radius:8px;box-shadow:0 0 24px #6464ff26}
 #feedback{min-height:26px;margin:12px 0;color:var(--accent)}
 #results{padding:4px 0 20px;border-block:1px solid var(--line)}.table-scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-bottom:14px;text-align:left}

@@ -229,7 +229,10 @@ test('MihaSensor raw socket plays both rounds with fixed difficulty and offset, 
   await page.locator('#start').click();
   assert.equal(await page.evaluate(() => window.Mihayou.getState().offsetMs), 100);
   await page.waitForFunction(() => window.Mihayou.getState().musicTimeMs >= 930, null, { polling: 5 });
-  await page.evaluate(() => window.__rawPhone('swing_down'));
+  await page.evaluate(() => {
+    const obstacle = window.Mihayou.getState().obstacles.find(o => o.status === 'pending');
+    window.__rawPhone(obstacle.type === 'ground' ? 'swing_up' : 'swing_down');
+  });
   await page.waitForFunction(() => window.Mihayou.getState().passedCount === 1);
   await page.waitForFunction(() => window.Mihayou.getState().phase === 'ended');
   assert.equal(await page.locator('#result-rows tr').count(), 2);

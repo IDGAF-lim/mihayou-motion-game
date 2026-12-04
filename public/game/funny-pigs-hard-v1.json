@@ -1,0 +1,124 @@
+{
+  "chartId": "funny-pigs-hard-v1",
+  "audio": "funny-pigs.mp3",
+  "durationMs": 30041,
+  "difficulty": "hard",
+  "judgementWindowMs": 100,
+  "obstacles": [
+    {
+      "id": "001",
+      "hitTimeMs": 852,
+      "type": "ground"
+    },
+    {
+      "id": "002",
+      "hitTimeMs": 2142,
+      "type": "overhead"
+    },
+    {
+      "id": "003",
+      "hitTimeMs": 3278,
+      "type": "ground"
+    },
+    {
+      "id": "004",
+      "hitTimeMs": 4809,
+      "type": "overhead"
+    },
+    {
+      "id": "005",
+      "hitTimeMs": 5944,
+      "type": "overhead"
+    },
+    {
+      "id": "006",
+      "hitTimeMs": 7262,
+      "type": "ground"
+    },
+    {
+      "id": "007",
+      "hitTimeMs": 8595,
+      "type": "ground"
+    },
+    {
+      "id": "008",
+      "hitTimeMs": 9550,
+      "type": "ground"
+    },
+    {
+      "id": "009",
+      "hitTimeMs": 10737,
+      "type": "overhead"
+    },
+    {
+      "id": "010",
+      "hitTimeMs": 12631,
+      "type": "ground"
+    },
+    {
+      "id": "011",
+      "hitTimeMs": 13942,
+      "type": "ground"
+    },
+    {
+      "id": "012",
+      "hitTimeMs": 14961,
+      "type": "overhead"
+    },
+    {
+      "id": "013",
+      "hitTimeMs": 15953,
+      "type": "ground"
+    },
+    {
+      "id": "014",
+      "hitTimeMs": 17351,
+      "type": "overhead"
+    },
+    {
+      "id": "015",
+      "hitTimeMs": 18225,
+      "type": "ground"
+    },
+    {
+      "id": "016",
+      "hitTimeMs": 19209,
+      "type": "ground"
+    },
+    {
+      "id": "017",
+      "hitTimeMs": 20564,
+      "type": "overhead"
+    },
+    {
+      "id": "018",
+      "hitTimeMs": 21897,
+      "type": "overhead"
+    },
+    {
+      "id": "019",
+      "hitTimeMs": 23601,
+      "type": "ground"
+    },
+    {
+      "id": "020",
+      "hitTimeMs": 24494,
+      "type": "overhead"
+    },
+    {
+      "id": "021",
+      "hitTimeMs": 25830,
+      "type": "ground"
+    },
+    {
+      "id": "022",
+      "hitTimeMs": 26748,
+      "type": "overhead"
+    },
+    {
+      "id": "023",
+      "hitTimeMs": 27207,
+      "type": "overhead"
+    }
+  ]
+}

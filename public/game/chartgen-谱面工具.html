@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>咪哈友 · 谱面工作台 v2（生成 / 试听预览 / Tap BPM / 校验导出）</title>
+<style>
+  :root {
+    --bg: #f4f6fb; --card: #ffffff; --line: #dce3ee; --ink: #1e293b;
+    --muted: #5b6776; --accent: #2563eb; --accent-soft: #e8f0ff;
+    --ok: #0f7b46; --ok-soft: #e7f7ef;
+    --warn: #a4530a; --warn-soft: #fff3e2;
+    --err: #b3261e; --err-soft: #fdecec;
+    --ground: #0ea5e9; --overhead: #f97316;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 18px 44px; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px; line-height: 1.55;
+  }
+  .wrap { max-width: 1440px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  h1 { font-size: 21px; margin: 0; }
+  .sub { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+  .badge {
+    font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid #c9dbff;
+  }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: #b7e6ce; }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: #f4d2a1; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px 18px; box-shadow: 0 1px 3px rgba(20,40,80,.05);
+    margin-bottom: 16px;
+  }
+  .card h2 { font-size: 16px; margin: 0 0 4px; }
+  .card .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 1040px) { .columns { grid-template-columns: 1fr; } }
+
+  .sec-title { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 14px 0 8px; letter-spacing: .3px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 12.5px; font-weight: 600; color: #334155; }
+  label .tip { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=number], input[type=file], select, textarea {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px;
+    background: #fff; color: var(--ink); font-size: 13px; font-family: inherit;
+  }
+  input[type=file] { padding: 6px; font-size: 12.5px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid transparent; border-radius: 8px; padding: 7px 13px;
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+    background: var(--accent); color: #fff;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(.94); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary { width: 100%; padding: 10px; font-size: 14.5px; margin-top: 12px; }
+  .btn.secondary { background: #fff; color: var(--accent); border-color: #b9cdf7; }
+  .btn.ok { background: var(--ok); color: #fff; }
+  .btn.warn { background: #ea580c; color: #fff; }
+  .btn.small { padding: 5px 10px; font-size: 12px; }
+  .btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+
+  /* 试听与时间轴预览 */
+  .preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .preview-bar input[type=range] { flex: 1; min-width: 180px; }
+  .time-readout { font-family: var(--mono); font-size: 12.5px; color: var(--ink); min-width: 120px; text-align: right; }
+  canvas#timeline {
+    width: 100%; height: 150px; display: block; border: 1px solid var(--line);
+    border-radius: 9px; background: #0f172a; cursor: pointer;
+  }
+  .tap-box {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    margin-top: 10px; padding: 10px 12px; border-radius: 9px;
+    background: #f8fafc; border: 1px solid var(--line);
+  }
+  .tap-readout { font-family: var(--mono); font-size: 12.5px; color: #334155; flex: 1; min-width: 220px; }
+  .chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: #334155; cursor: pointer; }
+  .chk input { width: auto; margin: 0; }
+
+  .log {
+    margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 12.5px;
+    background: #f7f9fc; border: 1px solid var(--line); color: var(--muted);
+    max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .log:empty { display: none; }
+  .log .ok { color: var(--ok); } .log .warn { color: var(--warn); } .log .err { color: var(--err); }
+
+  .tabs { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--line); background: #fff; color: var(--muted);
+    border-radius: 7px 7px 0 0; padding: 6px 13px; cursor: pointer; font-size: 12.5px; font-weight: 700;
+  }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  pre.preview {
+    margin: 0; border: 1px solid var(--line); border-top: 2px solid var(--accent);
+    border-radius: 0 8px 8px 8px; background: #fbfcfe; padding: 11px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.45;
+    max-height: 280px; overflow: auto; color: #2b3646;
+  }
+  .filelist { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .filerow {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
+  }
+  .filerow .name { font-family: var(--mono); font-size: 12px; color: #35404f; word-break: break-all; }
+  .drop {
+    border: 2px dashed #b9c8dc; border-radius: 10px; padding: 16px 12px; text-align: center;
+    background: #fafcff; color: var(--muted); font-size: 13px; transition: .15s;
+  }
+  .drop.hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .drop strong { color: var(--accent); }
+  textarea.out {
+    margin-top: 10px; min-height: 240px; resize: vertical;
+    font-family: var(--mono); font-size: 12px; line-height: 1.45;
+  }
+  footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
+  footer code { font-family: var(--mono); background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>咪哈友 · 谱面工作台 v2</h1>
+      <p class="sub">纯前端单页（双击即可运行）· 对齐游戏 <code>easy / normal / hard</code> 校验规范 · 支持网页内试听预览、Tap BPM 与曲库一键导出</p>
+    </div>
+    <div class="badges">
+      <span class="badge ok">game.js 同款校验</span>
+      <span class="badge">BLE 冷却线 380ms</span>
+      <span class="badge warn">Hard 间隔下限 450ms</span>
+    </div>
+  </header>
+
+  <!-- ==================== 区域零：试听预览 + Tap Tempo ==================== -->
+  <section class="card">
+    <h2>实时试听 · 谱面时间轴预览 &amp; Tap Tempo 测速</h2>
+    <p class="hint">在下方区域一选择本地音频后，可直接在这里边听边看节拍与障碍对齐情况；点击时间轴可跳转进度，按 <code>T</code> 键或按钮可跟着鼓点测 BPM。</p>
+    <div class="preview-bar">
+      <button class="btn small" id="btnPlayPause" disabled>播放试听</button>
+      <button class="btn small secondary" id="btnStopAudio" disabled>回到开头</button>
+      <select id="previewSource" style="width:auto;min-width:170px">
+        <option value="easy">预览：easy（简单）</option>
+        <option value="normal" selected>预览：normal（普通）</option>
+        <option value="hard">预览：hard（困难）</option>
+        <option value="reverse">预览：反向转换结果</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="chkCueSound" checked> 障碍提示音（蓝=上挥 / 橙=下蹲）</label>
+      <input type="range" id="seekBar" min="0" max="1000" value="0" disabled>
+      <span class="time-readout" id="timeReadout">00.00 / 00.00 s</span>
+    </div>
+    <canvas id="timeline" width="1200" height="150"></canvas>
+    <div class="tap-box">
+      <button class="btn small warn" id="btnTap">跟着节拍点我（或按 T 键）</button>
+      <button class="btn small secondary" id="btnTapReset">重置测速</button>
+      <button class="btn small ok" id="btnApplyTap" disabled>一键填入 BPM 与偏移</button>
+      <span class="tap-readout" id="tapReadout">尚未测速：播放音乐后连续按 4–8 下节拍即可估算 BPM 与第 0 拍偏移</span>
+    </div>
+  </section>
+
+  <div class="columns">
+    <!-- ==================== 区域一：正向生成 ==================== -->
+    <section class="card">
+      <h2>区域一 · 正向生成（三档游戏谱面 + 曲库片段）</h2>
+      <p class="hint">选音频 → 自动识别真实时长与规范英文文件名 → 填中文歌名与 BPM → 一键生成 <code>easy / normal / hard</code> 三档谱面并实时校验。</p>
+
+      <div class="sec-title">① 音频与曲目信息</div>
+      <div class="grid2">
+        <div class="field full">
+          <label for="audioFile">本地音频文件（mp3 / wav）</label>
+          <input type="file" id="audioFile" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/*">
+        </div>
+        <div class="field">
+          <label for="songTitle">游戏界面显示名 <span class="tip">（支持中文，如：下一秒）</span></label>
+          <input type="text" id="songTitle" value="Funny Pigs" placeholder="例如：咆哮 / 下一秒">
+        </div>
+        <div class="field">
+          <label for="clipId">chartId 前缀 <span class="tip">（英文小写+连字符）</span></label>
+          <input type="text" id="clipId" value="funny-pigs" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="audioField">audio 字段 <span class="tip">（推荐小写连字符，防路径坑）</span></label>
+          <input type="text" id="audioField" value="funny-pigs.mp3" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="durationMs">durationMs <span class="tip">（Web Audio 实测毫秒）</span></label>
+          <input type="number" id="durationMs" value="30041" min="1" step="1">
+        </div>
+        <div class="field">
+          <label for="seed">随机种子 seed</label>
+          <input type="number" id="seed" value="20261204" step="1">
+        </div>
+        <div class="field">
+          <label for="genVersion">版本后缀</label>
+          <input type="text" id="genVersion" value="v1" spellcheck="false">
+        </div>
+      </div>
+
+      <div class="sec-title">② 节拍与留白参数</div>
+      <div class="grid2">
+        <div class="field">
+          <label for="bpm">BPM</label>
+          <input type="number" id="bpm" value="89" min="1" max="300" step="any">
+        </div>
+        <div class="field">
+          <label for="beatOffsetMs">beatOffsetMs（第 0 拍偏移 ms）</label>
+          <input type="number" id="beatOffsetMs" value="30" min="0" step="any">
+        </div>
+        <div class="field">
+          <label for="leadInMs">leadInMs（开头准备 ms）</label>
+          <input type="number" id="leadInMs" value="2500" min="0" step="1">
+        </div>
+        <div class="field">
+          <label for="tailOutMs">tailOutMs（结尾留白 ms）</label>
+          <input type="number" id="tailOutMs" value="3000" min="0" step="1">
+        </div>
+      </div>
+
+      <button class="btn primary" id="btnGenerate">生成三档谱面并执行游戏校验</button>
+      <div class="log" id="genLog"></div>
+
+      <div id="genResult" style="display:none">
+        <div class="tabs" id="tabs"></div>
+        <pre class="preview" id="preview"></pre>
+        <div class="sec-title">③ 下载与曲库导出</div>
+        <div class="filelist" id="fileList"></div>
+        <div class="btnrow">
+          <button class="btn secondary small" id="btnAllJson">下载全部 3 个 JSON</button>
+          <button class="btn secondary small" id="btnAllTxt">下载全部 3 个 Audacity 标签</button>
+          <button class="btn ok small" id="btnCopyCatalog">复制 songs-catalog.js 曲目片段</button>
+          <button class="btn secondary small" id="btnDownloadCatalog">下载曲目片段 .js</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 区域二：反向转换 & JSON 修复校验 ==================== -->
+    <section class="card">
+      <h2>区域二 · 反向转换（Audacity 标签 / 旧 JSON → 标准游戏 JSON）</h2>
+      <p class="hint">拖入 Audacity <code>.txt</code> 标签或旧版 <code>.json</code>（自动将 <code>simple</code> 修复为 <code>easy</code>），排序、重编 ID 并按 <code>game.js</code> + 380ms 蓝牙冷却校验。</p>
+
+      <div class="sec-title">① 拖入标签 .txt 或旧版 .json</div>
+      <div class="drop" id="dropZone">
+        把 <strong>.txt 标签文件或旧 .json 谱面拖到这里</strong>，或点击下方选择<br>
+        <span style="font-size:12px">（支持 Audacity <code>起始秒\t结束秒\t上挥/下蹲</code> 与历史 JSON 自动修复）</span>
+      </div>
+      <input type="file" id="txtFile" accept=".txt,.json,text/plain,application/json" style="margin-top:10px">
+
+      <div class="sec-title">② 输出与校验参数</div>
+      <div class="grid2">
+        <div class="field">
+          <label for="revDifficulty">难度（严格匹配 game.js）</label>
+          <select id="revDifficulty">
+            <option value="easy">easy（简单）</option>
+            <option value="normal" selected>normal（普通）</option>
+            <option value="hard">hard（困难）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="revClipId">chartId 前缀</label>
+          <input type="text" id="revClipId" value="funny-pigs" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="revDurationMs">durationMs <span class="tip">（误差需在音频 ±100ms 内）</span></label>
+          <input type="number" id="revDurationMs" value="30041" min="1" step="1">
+        </div>
+        <div class="field">
+          <label for="revAudioField">audio 字段 <span class="tip">（每次换文件自动同步）</span></label>
+          <input type="text" id="revAudioField" value="funny-pigs.mp3" spellcheck="false">
+        </div>
+        <div class="field full">
+          <label for="revAudioFile">可选：选择对应音频，自动回填实测 durationMs 与规范文件名</label>
+          <input type="file" id="revAudioFile" accept=".mp3,.wav,audio/*">
+        </div>
+        <div class="field full">
+          <label for="revVersion">版本后缀</label>
+          <input type="text" id="revVersion" value="v1" spellcheck="false">
+        </div>
+      </div>
+
+      <button class="btn primary" id="btnConvert">转换 / 修复并校验 JSON</button>
+      <div class="log" id="revLog"></div>
+
+      <div id="revResult" style="display:none">
+        <div class="sec-title">③ 标准游戏 JSON（已自动载入上方时间轴可预览）</div>
+        <textarea class="out" id="revOutput" spellcheck="false"></textarea>
+        <div class="btnrow">
+          <button class="btn" id="btnDownloadRev">下载 JSON</button>
+          <button class="btn secondary small" id="btnCopyRev">复制 JSON</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <strong>v2 规范说明：</strong><br>
+    1. 难度枚举已统一对齐 <code>game.js</code>：<code>easy</code>（±220ms）/ <code>normal</code>（±150ms）/ <code>hard</code>（±100ms），彻底移除会报错的 <code>simple</code>。<br>
+    2. 最小间隔下限：<code>easy ≥ 1000ms</code>、<code>normal ≥ 600ms</code>、<code>hard ≥ 450ms</code>；内置 BLE 冷却红线检测（<code>380ms</code>），任何低于 380ms 的相邻障碍都会高亮预警。<br>
+    3. <code>audio</code> 字段默认按 <code>slugify(文件名).mp3</code> 规范化（去除空格与大写），避免跨系统路径匹配失败。
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var DIFFICULTIES = ['easy', 'normal', 'hard'];
+  var ALLOWED_TYPES = ['ground', 'overhead'];
+  var MAX_OBSTACLES = 999;
+  var BLE_COOLDOWN_MS = 380;
+  var HARD_MIN_GAP_MS = 450;
+
+  var LEVEL_WINDOWS = { easy: 220, normal: 150, hard: 100 };
+
+  // 与咪哈友 380ms BLE 冷却对齐的三档生成参数
+  var SPECS = {
+    easy: {
+      steps: [3, 4, 5], weights: [0.2, 0.6, 0.2],
+      pattern: ['ground', 'overhead', 'overhead', 'ground', 'ground', 'overhead'],
+      minGapMs: 1000, maxConsecutiveSame: 2
+    },
+    normal: {
+      steps: [2], weights: [1.0],
+      pattern: ['ground', 'ground', 'overhead', 'ground', 'overhead', 'overhead'],
+      minGapMs: 600, maxConsecutiveSame: 2
+    },
+    hard: {
+      steps: [1, 2], weights: [0.7, 0.3],
+      pattern: ['ground', 'overhead', 'ground', 'ground', 'overhead', 'overhead'],
+      minGapMs: HARD_MIN_GAP_MS, maxConsecutiveSame: 3
+    }
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function roundHalfUp(x) { return Math.floor(x + 0.5); }
+  function pad3(n) { var s = String(n); while (s.length < 3) s = '0' + s; return s; }
+  function otherType(t) { return t === 'ground' ? 'overhead' : 'ground'; }
+
+  function slugify(name) {
+    var base = String(name).replace(/\.[^./\\]+$/, '');
+    var s = base.toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+    return s || 'clip';
+  }
+  function basename(name) { return String(name).split(/[\\/]/).pop(); }
+  function extname(name) {
+    var m = String(name).match(/(\.[^./\\]+)$/);
+    return m ? m[1].toLowerCase() : '.mp3';
+  }
+  function normalizeAudioName(name) {
+    return slugify(name) + extname(name);
+  }
+  function normalizeDifficulty(d) {
+    var v = String(d || '').trim().toLowerCase();
+    if (v === 'simple') return 'easy';
+    if (DIFFICULTIES.indexOf(v) >= 0) return v;
+    return 'normal';
+  }
+
+  function hashSeed(seed, difficulty) {
+    var h = 2166136261 >>> 0, s = String(seed) + ':' + difficulty;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function pickStep(rng, spec) {
+    if (spec.steps.length === 1) return spec.steps[0];
+    var total = 0, i;
+    for (i = 0; i < spec.weights.length; i++) total += spec.weights[i];
+    var r = rng() * total, acc = 0;
+    for (i = 0; i < spec.steps.length; i++) {
+      acc += spec.weights[i];
+      if (r < acc) return spec.steps[i];
+    }
+    return spec.steps[spec.steps.length - 1];
+  }
+
+  function gridPoints(bpm, offsetMs, durationMs) {
+    var step = 60000 / bpm;
+    var k1 = Math.floor((durationMs - 1 - offsetMs) / step);
+    var pts = [];
+    if (k1 < 0) return pts;
+    for (var k = 0; k <= k1; k++) pts.push(roundHalfUp(offsetMs + k * step));
+    return pts;
+  }
+
+  function compose(difficulty, opts) {
+    var diff = normalizeDifficulty(difficulty);
+    var spec = SPECS[diff];
+    if (!spec) throw new Error('未知难度: ' + difficulty);
+    var bpm = opts.bpm, offset = opts.beatOffsetMs, dur = opts.durationMs;
+    var lead = opts.leadInMs, tail = opts.tailOutMs, seed = opts.seed;
+
+    if (!(bpm > 0 && bpm <= 300)) throw new Error('bpm 必须在 (0, 300]，当前=' + bpm);
+    if (!(offset >= 0 && offset < dur)) throw new Error('beatOffsetMs 必须落在 [0, durationMs)，当前=' + offset);
+    if (!(dur > 0)) throw new Error('durationMs 必须是正整数');
+    if (dur < lead + tail) {
+      throw new Error('音频时长 ' + dur + 'ms < leadInMs(' + lead + ') + tailOutMs(' + tail + ')，有效区不足。');
+    }
+    var beatMs = 60000 / bpm, start = lead, end = dur - tail;
+    if (end - start < 4 * beatMs) {
+      throw new Error('有效区仅 ' + (end - start) + 'ms，不足 4 拍，拒绝生成。');
+    }
+    var all = gridPoints(bpm, offset, dur);
+    var candidates = all.filter(function (t) { return t >= start && t <= end; });
+    if (!candidates.length) {
+      throw new Error('有效区 [' + start + ', ' + end + '] 内没有节拍网格点。');
+    }
+
+    var rng = mulberry32(hashSeed(seed, diff));
+    var obstacles = [], dropped = [], i = 0, lastT = null, lastType = null, streak = 0;
+    while (i < candidates.length) {
+      var step = pickStep(rng, spec);
+      var t = candidates[i];
+      if (lastT !== null && t - lastT < spec.minGapMs) {
+        dropped.push({ hitTimeMs: t, reason: 'minGapMs' });
+        i += step;
+        continue;
+      }
+      var typ = spec.pattern[obstacles.length % spec.pattern.length];
+      if (lastType === typ && streak >= spec.maxConsecutiveSame) typ = otherType(typ);
+      if (obstacles.length + 1 > MAX_OBSTACLES) {
+        throw new Error('障碍数超过 ' + MAX_OBSTACLES);
+      }
+      obstacles.push({ id: pad3(obstacles.length + 1), hitTimeMs: t, type: typ });
+      streak = (typ === lastType) ? streak + 1 : 1;
+      lastType = typ; lastT = t;
+      i += step;
+    }
+    if (!obstacles.length) throw new Error('有效区内没有可保留的障碍（minGapMs 可能过大）');
+    return { obstacles: obstacles, dropped: dropped, start: start, end: end, beatMs: beatMs };
+  }
+
+  function buildChart(clipId, difficulty, version, audioField, durationMs, obstacles) {
+    var diff = normalizeDifficulty(difficulty);
+    return {
+      chartId: clipId + '-' + diff + '-' + version,
+      audio: audioField,
+      durationMs: durationMs,
+      difficulty: diff,
+      judgementWindowMs: LEVEL_WINDOWS[diff],
+      obstacles: obstacles
+    };
+  }
+  function dumpChart(chart) { return JSON.stringify(chart, null, 2) + '\n'; }
+  function dumpLabels(chart) {
+    return chart.obstacles.map(function (o) {
+      var s = (o.hitTimeMs / 1000).toFixed(6);
+      return s + '\t' + s + '\t' + (o.type === 'ground' ? '上挥' : '下蹲');
+    }).join('\n') + '\n';
+  }
+
+  /** 与仓库 game.js validateChart 完全一致的结构校验 + BLE 冷却预警 */
+  function validateGameChart(chart, expectedAudioDurMs) {
+    var errors = [], warnings = [];
+    if (!chart || typeof chart !== 'object') return { errors: ['谱面必须为对象'], warnings: [] };
+    if (typeof chart.chartId !== 'string' || !chart.chartId.trim()) errors.push('chartId 必须是非空字符串');
+    if (typeof chart.audio !== 'string' || !chart.audio.trim()) errors.push('audio 必须是非空字符串');
+    else if (/[A-Z\s]/.test(chart.audio)) warnings.push('audio 文件名包含空格或大写（' + chart.audio + '），建议统一小写连字符命名');
+    if (!Number.isFinite(chart.durationMs) || chart.durationMs <= 0) errors.push('durationMs 必须是正数');
+    if (DIFFICULTIES.indexOf(chart.difficulty) < 0) errors.push('difficulty 必须是 easy / normal / hard，当前=' + chart.difficulty);
+    if (chart.judgementWindowMs !== undefined && (!Number.isFinite(chart.judgementWindowMs) || chart.judgementWindowMs < 80 || chart.judgementWindowMs > 250)) {
+      errors.push('judgementWindowMs 必须在 80~250ms 之间');
+    }
+    if (Number.isFinite(expectedAudioDurMs) && Math.abs(expectedAudioDurMs - chart.durationMs) > 100) {
+      errors.push('音频实测时长(' + expectedAudioDurMs + 'ms) 与谱面 durationMs(' + chart.durationMs + 'ms) 误差超过 100ms');
+    }
+    if (!Array.isArray(chart.obstacles) || !chart.obstacles.length) {
+      errors.push('obstacles 必须是非空数组');
+      return { errors: errors, warnings: warnings };
+    }
+    var seen = {}, last = -Infinity, minGap = Infinity;
+    for (var i = 0; i < chart.obstacles.length; i++) {
+      var o = chart.obstacles[i];
+      if (!o || typeof o.id !== 'string' || !o.id.trim() || seen[o.id]) errors.push('障碍 ID 无效或重复 @' + i);
+      else seen[o.id] = true;
+      if (ALLOWED_TYPES.indexOf(o.type) < 0) errors.push('障碍 type 非法 @' + i);
+      if (!Number.isFinite(o.hitTimeMs) || o.hitTimeMs < 0 || o.hitTimeMs > chart.durationMs || o.hitTimeMs <= last) {
+        errors.push('hitTimeMs 越界或未严格升序 @' + i);
+      } else if (i > 0) {
+        var gap = o.hitTimeMs - last;
+        if (gap < minGap) minGap = gap;
+        if (gap < BLE_COOLDOWN_MS) {
+          errors.push('障碍 ' + chart.obstacles[i - 1].id + '→' + o.id + ' 间隔 ' + gap + 'ms < BLE 冷却线 ' + BLE_COOLDOWN_MS + 'ms（真机必然吞动作）');
+        } else if (gap < HARD_MIN_GAP_MS) {
+          warnings.push('障碍 ' + chart.obstacles[i - 1].id + '→' + o.id + ' 间隔 ' + gap + 'ms < 推荐下限 ' + HARD_MIN_GAP_MS + 'ms');
+        }
+      }
+      last = o.hitTimeMs;
+    }
+    return { errors: errors, warnings: warnings, minGapMs: isFinite(minGap) ? minGap : null };
+  }
+
+  function exportCatalogSnippet(opts, charts) {
+    var entry = {
+      id: opts.clipId,
+      title: opts.title || opts.clipId,
+      audio: opts.audioField,
+      durationMs: opts.durationMs,
+      bpm: opts.bpm,
+      charts: {
+        easy: charts.easy,
+        normal: charts.normal,
+        hard: charts.hard
+      }
+    };
+    return '// 将下面对象追加到 public/game/songs-catalog.js 的 SONGS 数组中：\n' +
+      JSON.stringify(entry, null, 2) + ',\n';
+  }
+
+  function downloadText(filename, text, mime) {
+    var blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1200);
+  }
+  function downloadAll(files) {
+    files.forEach(function (f, idx) {
+      setTimeout(function () { downloadText(f.name, f.text, f.mime); }, idx * 220);
+    });
+  }
+  function log(el, msg, kind) {
+    var div = document.createElement('div');
+    if (kind) div.className = kind;
+    div.textContent = msg;
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+  }
+  function clearLog(el) { el.innerHTML = ''; }
+
+  /* ---------- Web Audio 音频解码与实时试听 ---------- */
+  var audioCtx = null, decodedBuffer = null, playSource = null;
+  var playing = false, playStartCtxTime = 0, playOffsetSec = 0, rafId = 0, lastCueIdx = -1;
+  var generated = null, reverseChart = null, activeTab = 'easy';
+
+  function ensureAudioCtx() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) throw new Error('当前浏览器不支持 Web Audio API');
+    if (!audioCtx) audioCtx = new Ctx();
+    return audioCtx;
+  }
+  function readArrayBuffer(file) {
+    if (file.arrayBuffer) return file.arrayBuffer();
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(fr.result); };
+      fr.onerror = function () { reject(fr.error); };
+      fr.readAsArrayBuffer(file);
+    });
+  }
+  async function loadAudioForPreview(file) {
+    var ctx = ensureAudioCtx();
+    var buf = await readArrayBuffer(file);
+    var ab = await ctx.decodeAudioData(buf.slice(0));
+    stopPlayback();
+    decodedBuffer = ab;
+    playOffsetSec = 0;
+    $('btnPlayPause').disabled = false;
+    $('btnStopAudio').disabled = false;
+    $('seekBar').disabled = false;
+    $('seekBar').max = String(roundHalfUp(ab.duration * 1000));
+    $('seekBar').value = '0';
+    updateTimeUI();
+    drawTimeline();
+    return roundHalfUp(ab.duration * 1000);
+  }
+
+  function currentPlaybackSec() {
+    if (!decodedBuffer) return 0;
+    if (!playing) return playOffsetSec;
+    var t = playOffsetSec + (audioCtx.currentTime - playStartCtxTime);
+    return Math.min(decodedBuffer.duration, Math.max(0, t));
+  }
+  function playCueClick(type) {
+    if (!audioCtx || !$('chkCueSound').checked) return;
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type === 'ground' ? 'triangle' : 'sine';
+    osc.frequency.value = type === 'ground' ? 880 : 480;
+    var now = audioCtx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.1);
+  }
+  function getPreviewChart() {
+    var mode = $('previewSource').value;
+    if (mode === 'reverse') return reverseChart;
+    return generated && generated.charts ? generated.charts[mode] : null;
+  }
+  function stopPlayback() {
+    if (playSource) {
+      try { playSource.onended = null; playSource.stop(); playSource.disconnect(); } catch (e) {}
+      playSource = null;
+    }
+    playing = false;
+    $('btnPlayPause').textContent = '播放试听';
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+  async function startPlayback(fromSec) {
+    if (!decodedBuffer) return;
+    var ctx = ensureAudioCtx();
+    await ctx.resume();
+    stopPlayback();
+    playOffsetSec = Math.min(decodedBuffer.duration, Math.max(0, fromSec));
+    var src = ctx.createBufferSource();
+    src.buffer = decodedBuffer;
+    src.connect(ctx.destination);
+    src.onended = function () {
+      if (playSource === src && playing) {
+        stopPlayback();
+        playOffsetSec = 0;
+        updateTimeUI();
+        drawTimeline();
+      }
+    };
+    playSource = src;
+    playStartCtxTime = ctx.currentTime;
+    playing = true;
+    lastCueIdx = -1;
+    $('btnPlayPause').textContent = '暂停试听';
+    src.start(0, playOffsetSec);
+    tickPreview();
+  }
+  function tickPreview() {
+    if (!playing) return;
+    var sec = currentPlaybackSec();
+    var ms = sec * 1000;
+    var chart = getPreviewChart();
+    if (chart && chart.obstacles) {
+      for (var i = 0; i < chart.obstacles.length; i++) {
+        var o = chart.obstacles[i];
+        if (i > lastCueIdx && ms >= o.hitTimeMs && ms - o.hitTimeMs < 60) {
+          lastCueIdx = i;
+          playCueClick(o.type);
+          break;
+        }
+      }
+    }
+    updateTimeUI();
+    drawTimeline();
+    rafId = requestAnimationFrame(tickPreview);
+  }
+  function updateTimeUI() {
+    var dur = decodedBuffer ? decodedBuffer.duration : (Number($('durationMs').value) || 0) / 1000;
+    var cur = currentPlaybackSec();
+    $('seekBar').value = String(roundHalfUp(cur * 1000));
+    $('timeReadout').textContent = cur.toFixed(2) + ' / ' + dur.toFixed(2) + ' s';
+  }
+  function drawTimeline() {
+    var canvas = $('timeline');
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+
+    var curMs = currentPlaybackSec() * 1000;
+    var windowMs = 6000; // 画面总宽 6 秒（当前点在 25% 处）
+    var playheadX = W * 0.25;
+    var pxPerMs = W / windowMs;
+    var leftMs = curMs - playheadX / pxPerMs;
+    var rightMs = leftMs + windowMs;
+
+    // 轨道参考线
+    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.35); ctx.lineTo(W, H * 0.35);
+    ctx.moveTo(0, H * 0.72); ctx.lineTo(W, H * 0.72);
+    ctx.stroke();
+
+    // 节拍网格
+    var bpm = Number($('bpm').value);
+    var offset = Number($('beatOffsetMs').value) || 0;
+    if (bpm > 0 && bpm <= 300) {
+      var beatMs = 60000 / bpm;
+      var k0 = Math.max(0, Math.floor((leftMs - offset) / beatMs));
+      var k1 = Math.ceil((rightMs - offset) / beatMs);
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      for (var k = k0; k <= k1; k++) {
+        var bx = (offset + k * beatMs - leftMs) * pxPerMs;
+        ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx, H); ctx.stroke();
+      }
+    }
+
+    // 障碍物标记
+    var chart = getPreviewChart();
+    if (chart && chart.obstacles) {
+      for (var i = 0; i < chart.obstacles.length; i++) {
+        var o = chart.obstacles[i];
+        if (o.hitTimeMs < leftMs - 200 || o.hitTimeMs > rightMs + 200) continue;
+        var x = (o.hitTimeMs - leftMs) * pxPerMs;
+        var isGround = o.type === 'ground';
+        var y = isGround ? H * 0.72 : H * 0.35;
+        ctx.fillStyle = isGround ? '#38bdf8' : '#fb923c';
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x - 14, y - 16, 28, 32, 6) : ctx.rect(x - 14, y - 16, 28, 32);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isGround ? '上挥' : '下蹲', x, y + 4);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px monospace';
+        ctx.fillText(o.id, x, isGround ? y + 28 : y - 20);
+      }
+    } else {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('先在下方生成谱面或转换旧 JSON，即可在此处看到蓝色(上挥) / 橙色(下蹲)时间轴', W / 2, H / 2 + 4);
+    }
+
+    // 播放头
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(playheadX, 0); ctx.lineTo(playheadX, H); ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText((curMs / 1000).toFixed(2) + 's', playheadX + 6, 16);
+  }
+
+  $('btnPlayPause').addEventListener('click', function () {
+    if (playing) {
+      playOffsetSec = currentPlaybackSec();
+      stopPlayback();
+      updateTimeUI();
+      drawTimeline();
+    } else {
+      startPlayback(playOffsetSec);
+    }
+  });
+  $('btnStopAudio').addEventListener('click', function () {
+    stopPlayback(); playOffsetSec = 0; updateTimeUI(); drawTimeline();
+  });
+  $('seekBar').addEventListener('input', function () {
+    var sec = Number(this.value) / 1000;
+    if (playing) startPlayback(sec);
+    else { playOffsetSec = sec; updateTimeUI(); drawTimeline(); }
+  });
+  $('previewSource').addEventListener('change', function () { lastCueIdx = -1; drawTimeline(); });
+  $('timeline').addEventListener('click', function (e) {
+    if (!decodedBuffer) return;
+    var rect = this.getBoundingClientRect();
+    var ratio = (e.clientX - rect.left) / rect.width;
+    var curMs = currentPlaybackSec() * 1000;
+    var targetMs = curMs + (ratio - 0.25) * 6000;
+    var sec = Math.min(decodedBuffer.duration, Math.max(0, targetMs / 1000));
+    if (playing) startPlayback(sec);
+    else { playOffsetSec = sec; updateTimeUI(); drawTimeline(); }
+  });
+
+  /* ---------- Tap Tempo 测速 ---------- */
+  var tapTimes = [], tapAudioTimes = [], estimatedBpm = null, estimatedOffsetMs = null;
+  function recordTap() {
+    var now = performance.now();
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2500) {
+      tapTimes = []; tapAudioTimes = [];
+    }
+    tapTimes.push(now);
+    if (playing && decodedBuffer) tapAudioTimes.push(currentPlaybackSec() * 1000);
+    if (tapTimes.length < 3) {
+      $('tapReadout').textContent = '已点击 ' + tapTimes.length + ' 次，继续按节拍点击…';
+      return;
+    }
+    var diffs = [];
+    for (var i = 1; i < tapTimes.length; i++) diffs.push(tapTimes[i] - tapTimes[i - 1]);
+    diffs.sort(function (a, b) { return a - b; });
+    var med = diffs[Math.floor(diffs.length / 2)];
+    estimatedBpm = Math.round((60000 / med) * 10) / 10;
+    var beatMs = 60000 / estimatedBpm;
+    if (tapAudioTimes.length >= 3) {
+      var phases = tapAudioTimes.map(function (t) { return ((t % beatMs) + beatMs) % beatMs; }).sort(function (a, b) { return a - b; });
+      estimatedOffsetMs = roundHalfUp(phases[Math.floor(phases.length / 2)]);
+    } else {
+      estimatedOffsetMs = null;
+    }
+    $('btnApplyTap').disabled = false;
+    $('tapReadout').textContent = '实测 BPM ≈ ' + estimatedBpm + '（样本 ' + tapTimes.length + ' 拍）' +
+      (estimatedOffsetMs !== null ? ' · 估算第 0 拍偏移 ≈ ' + estimatedOffsetMs + ' ms' : ' · 播放音频时测速可同时估算偏移');
+  }
+  $('btnTap').addEventListener('click', recordTap);
+  $('btnTapReset').addEventListener('click', function () {
+    tapTimes = []; tapAudioTimes = []; estimatedBpm = null; estimatedOffsetMs = null;
+    $('btnApplyTap').disabled = true;
+    $('tapReadout').textContent = '已重置：播放音乐后连续按 4–8 下节拍即可估算 BPM 与偏移';
+  });
+  $('btnApplyTap').addEventListener('click', function () {
+    if (estimatedBpm !== null) $('bpm').value = estimatedBpm;
+    if (estimatedOffsetMs !== null) $('beatOffsetMs').value = estimatedOffsetMs;
+    drawTimeline();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 't' && e.key !== 'T') return;
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    e.preventDefault();
+    if (!e.repeat) recordTap();
+  });
+
+  /* ======================= 区域一：正向生成 ======================= */
+  $('audioFile').addEventListener('change', async function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var g = $('genLog');
+    var slug = slugify(f.name);
+    var normAudio = normalizeAudioName(f.name);
+    $('clipId').value = slug;
+    $('audioField').value = normAudio;
+    if (normAudio !== basename(f.name)) {
+      log(g, '已自动规范化音频名：' + f.name + ' → ' + normAudio + '（放入游戏目录时请同步改名）', 'warn');
+    } else {
+      log(g, '已载入音频：' + normAudio + '，chartId 前缀 = ' + slug, 'ok');
+    }
+    try {
+      var ms = await loadAudioForPreview(f);
+      $('durationMs').value = ms;
+      log(g, 'Web Audio 解码实测时长：' + ms + ' ms（上方试听器已就绪）', 'ok');
+    } catch (e) {
+      log(g, '音频解码失败：' + e.message + '，请手动填写 durationMs', 'err');
+    }
+  });
+
+  $('btnGenerate').addEventListener('click', function () {
+    var g = $('genLog'); clearLog(g);
+    var opts;
+    try {
+      var versionRaw = $('genVersion').value.trim();
+      opts = {
+        title: $('songTitle').value.trim() || $('clipId').value.trim(),
+        clipId: slugify($('clipId').value.trim() || 'clip'),
+        audioField: $('audioField').value.trim(),
+        version: /^v\d+$/.test(versionRaw) ? versionRaw : 'v1',
+        bpm: Number($('bpm').value),
+        beatOffsetMs: Number($('beatOffsetMs').value),
+        leadInMs: Math.round(Number($('leadInMs').value)),
+        tailOutMs: Math.round(Number($('tailOutMs').value)),
+        durationMs: Math.round(Number($('durationMs').value)),
+        seed: Math.round(Number($('seed').value))
+      };
+      if (!opts.audioField) throw new Error('audio 字段不能为空');
+    } catch (e) {
+      log(g, '参数错误：' + e.message, 'err'); return;
+    }
+
+    var audioDurMs = decodedBuffer ? roundHalfUp(decodedBuffer.duration * 1000) : NaN;
+    var charts = {}, files = [];
+    try {
+      DIFFICULTIES.forEach(function (d) {
+        var plan = compose(d, opts);
+        var chart = buildChart(opts.clipId, d, opts.version, opts.audioField, opts.durationMs, plan.obstacles);
+        var check = validateGameChart(chart, audioDurMs);
+        if (check.errors.length) throw new Error('[' + d + '] 游戏校验失败：' + check.errors.join('；'));
+        check.warnings.forEach(function (w) { log(g, '[' + d + ' 提醒] ' + w, 'warn'); });
+        charts[d] = chart;
+        var base = opts.clipId + '-' + d + '-' + opts.version;
+        files.push({ name: base + '.json', text: dumpChart(chart), mime: 'application/json;charset=utf-8' });
+        files.push({ name: base + '.txt', text: dumpLabels(chart), mime: 'text/plain;charset=utf-8' });
+        log(g, '[OK][' + d + '] ' + plan.obstacles.length + ' 个障碍 · 最小间隔 ' + (check.minGapMs || '-') + 'ms · ±' + chart.judgementWindowMs + 'ms', 'ok');
+      });
+    } catch (e) {
+      log(g, '生成失败：' + e.message, 'err');
+      $('genResult').style.display = 'none';
+      return;
+    }
+
+    generated = { opts: opts, charts: charts, files: files };
+    activeTab = 'easy';
+    renderResult();
+    drawTimeline();
+    log(g, '全部 3 档谱面已通过 game.js 规则与 380ms 蓝牙冷却校验，可在上方直接试听！', 'ok');
+  });
+
+  function renderResult() {
+    if (!generated) return;
+    $('genResult').style.display = 'block';
+    var tabs = $('tabs'); tabs.innerHTML = '';
+    DIFFICULTIES.forEach(function (d) {
+      var b = document.createElement('button');
+      b.className = 'tab' + (d === activeTab ? ' active' : '');
+      b.textContent = d + ' (' + generated.charts[d].obstacles.length + ')';
+      b.onclick = function () { activeTab = d; $('previewSource').value = d; renderResult(); drawTimeline(); };
+      tabs.appendChild(b);
+    });
+    $('preview').textContent = dumpChart(generated.charts[activeTab]);
+
+    var list = $('fileList'); list.innerHTML = '';
+    generated.files.forEach(function (f) {
+      var row = document.createElement('div'); row.className = 'filerow';
+      var name = document.createElement('span'); name.className = 'name'; name.textContent = f.name;
+      var btn = document.createElement('button');
+      btn.className = 'btn small secondary';
+      btn.textContent = /\.json$/.test(f.name) ? '下载 JSON' : '下载 txt';
+      btn.onclick = function () { downloadText(f.name, f.text, f.mime); };
+      row.appendChild(name); row.appendChild(btn); list.appendChild(row);
+    });
+  }
+
+  $('btnAllJson').addEventListener('click', function () {
+    if (!generated) return;
+    downloadAll(generated.files.filter(function (f) { return /\.json$/.test(f.name); }));
+  });
+  $('btnAllTxt').addEventListener('click', function () {
+    if (!generated) return;
+    downloadAll(generated.files.filter(function (f) { return /\.txt$/.test(f.name); }));
+  });
+  $('btnCopyCatalog').addEventListener('click', function () {
+    if (!generated) return;
+    var snippet = exportCatalogSnippet(generated.opts, generated.charts);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(snippet).then(function () {
+        log($('genLog'), '已复制 songs-catalog.js 曲目配置片段到剪贴板！', 'ok');
+      });
+    }
+  });
+  $('btnDownloadCatalog').addEventListener('click', function () {
+    if (!generated) return;
+    downloadText(generated.opts.clipId + '-catalog-entry.js', exportCatalogSnippet(generated.opts, generated.charts), 'application/javascript;charset=utf-8');
+  });
+
+  /* ======================= 区域二：反向转换 / 旧 JSON 修复 ======================= */
+  var revFile = null;
+  function readTextFile(file) {
+    if (file.text) return file.text();
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(String(fr.result)); };
+      fr.onerror = function () { reject(fr.error); };
+      fr.readAsText(file, 'utf-8');
+    });
+  }
+  function mapLabel(label) {
+    var s = String(label).trim();
+    if (!s) return null;
+    if (s.indexOf('上挥') >= 0 || /^ground$/i.test(s) || s.indexOf('跳跃') >= 0) return 'ground';
+    if (s.indexOf('下蹲') >= 0 || s.indexOf('下挥') >= 0 || /^overhead$/i.test(s)) return 'overhead';
+    return null;
+  }
+  function parseLabels(text) {
+    var lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
+    var items = [], warns = [];
+    lines.forEach(function (raw, idx) {
+      var line = raw.trim();
+      if (!line || line.charAt(0) === '#' || line.charAt(0) === '\\') return;
+      var cols = line.split('\t'), secStr, label;
+      if (cols.length >= 3) { secStr = cols[0].trim(); label = cols.slice(2).join('\t').trim(); }
+      else {
+        var parts = line.split(/\s+/);
+        if (parts.length >= 3) { secStr = parts[0]; label = parts.slice(2).join(' '); }
+        else { warns.push('第 ' + (idx + 1) + ' 行格式无效，已跳过'); return; }
+      }
+      var sec = Number(secStr);
+      var typ = mapLabel(label);
+      if (!isFinite(sec) || sec < 0 || !typ) { warns.push('第 ' + (idx + 1) + ' 行无法解析，已跳过'); return; }
+      items.push({ hitTimeMs: roundHalfUp(sec * 1000), type: typ, line: idx + 1 });
+    });
+    return { items: items, warns: warns };
+  }
+
+  function handleRevFile(file) {
+    if (!file) return;
+    revFile = file;
+    var name = basename(file.name);
+    var mDiff = name.match(/-(simple|easy|normal|nomal|hard)(?:-v\d+)?\.(txt|json)$/i);
+    if (mDiff) {
+      var d = mDiff[1].toLowerCase();
+      $('revDifficulty').value = (d === 'simple') ? 'easy' : (d === 'nomal' ? 'normal' : d);
+    }
+    var inferred = slugify(name.replace(/-(simple|easy|normal|nomal|hard)(?:-v\d+)?\.(txt|json)$/i, ''));
+    $('revClipId').value = inferred;
+    $('revAudioField').value = inferred + '.mp3'; // 每次切换文件强制同步，彻底杜绝串歌 bug
+    log($('revLog'), '已载入 ' + name + ' → 自动同步前缀=' + inferred + '，audio=' + inferred + '.mp3', 'ok');
+  }
+
+  $('txtFile').addEventListener('change', function () { handleRevFile(this.files && this.files[0]); });
+  var dz = $('dropZone');
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); dz.classList.add('hover'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    dz.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); dz.classList.remove('hover'); });
+  });
+  dz.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleRevFile(f);
+  });
+
+  $('revAudioFile').addEventListener('change', async function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var l = $('revLog');
+    $('revAudioField').value = normalizeAudioName(f.name);
+    try {
+      var ms = await loadAudioForPreview(f);
+      $('revDurationMs').value = ms;
+      log(l, '已识别音频时长 ' + ms + ' ms，并同步 audio=' + $('revAudioField').value, 'ok');
+    } catch (e) {
+      log(l, '音频读取失败：' + e.message, 'err');
+    }
+  });
+
+  $('btnConvert').addEventListener('click', async function () {
+    var l = $('revLog'); clearLog(l);
+    var file = revFile || ($('txtFile').files && $('txtFile').files[0]) || null;
+    if (!file) { log(l, '请先选择或拖入 .txt 标签或旧 .json 谱面。', 'err'); return; }
+
+    var difficulty = normalizeDifficulty($('revDifficulty').value);
+    var clipId = slugify($('revClipId').value.trim() || 'clip');
+    var versionRaw = $('revVersion').value.trim();
+    var version = /^v\d+$/.test(versionRaw) ? versionRaw : 'v1';
+    var audioField = $('revAudioField').value.trim();
+    var durationMs = Math.round(Number($('revDurationMs').value));
+
+    var text;
+    try { text = await readTextFile(file); }
+    catch (e) { log(l, '读取文件失败：' + e.message, 'err'); return; }
+
+    var rawItems = [];
+    if (/\.json$/i.test(file.name)) {
+      try {
+        var obj = JSON.parse(text);
+        if (Number.isFinite(obj.durationMs) && obj.durationMs > 0) {
+          durationMs = Math.round(obj.durationMs);
+          $('revDurationMs').value = durationMs;
+        }
+        rawItems = (obj.obstacles || []).map(function (o, idx) {
+          return { hitTimeMs: Math.round(Number(o.hitTimeMs)), type: mapLabel(o.type), line: idx + 1 };
+        }).filter(function (x) { return Number.isFinite(x.hitTimeMs) && x.type; });
+      } catch (e) { log(l, 'JSON 解析失败：' + e.message, 'err'); return; }
+    } else {
+      var parsed = parseLabels(text);
+      parsed.warns.forEach(function (w) { log(l, '[跳过] ' + w, 'warn'); });
+      rawItems = parsed.items;
+    }
+
+    if (!rawItems.length) { log(l, '未解析到有效障碍数据。', 'err'); return; }
+    rawItems.sort(function (a, b) { return a.hitTimeMs - b.hitTimeMs || a.line - b.line; });
+    var kept = [], seen = {};
+    rawItems.forEach(function (it) {
+      if (it.hitTimeMs < 0 || it.hitTimeMs > durationMs || seen[it.hitTimeMs]) return;
+      seen[it.hitTimeMs] = true;
+      kept.push({ hitTimeMs: it.hitTimeMs, type: it.type });
+    });
+    var obstacles = kept.map(function (it, i) { return { id: pad3(i + 1), hitTimeMs: it.hitTimeMs, type: it.type }; });
+    var chart = buildChart(clipId, difficulty, version, audioField, durationMs, obstacles);
+    var audioDurMs = decodedBuffer ? roundHalfUp(decodedBuffer.duration * 1000) : NaN;
+    var check = validateGameChart(chart, audioDurMs);
+
+    check.warnings.forEach(function (w) { log(l, '[提醒] ' + w, 'warn'); });
+    check.errors.forEach(function (err) { log(l, '[校验不通过] ' + err, 'err'); });
+    if (!check.errors.length) {
+      log(l, '[PASS] 通过 game.js 校验与 380ms 冷却检查：' + obstacles.length + ' 个障碍，最小间隔 ' + (check.minGapMs || '-') + 'ms', 'ok');
+    }
+
+    reverseChart = chart;
+    $('previewSource').value = 'reverse';
+    drawTimeline();
+    $('revResult').style.display = 'block';
+    $('revOutput').value = dumpChart(chart);
+    $('btnDownloadRev').onclick = function () {
+      downloadText(clipId + '-' + difficulty + '-' + version + '.json', $('revOutput').value, 'application/json;charset=utf-8');
+    };
+  });
+
+  $('btnCopyRev').addEventListener('click', function () {
+    var ta = $('revOutput'); ta.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { log($('revLog'), '已复制 JSON。', 'ok'); });
+    }
+  });
+
+  drawTimeline();
+
+  if (typeof window !== 'undefined') {
+    window.__chartCore = {
+      DIFFICULTIES: DIFFICULTIES, BLE_COOLDOWN_MS: BLE_COOLDOWN_MS, HARD_MIN_GAP_MS: HARD_MIN_GAP_MS,
+      SPECS: SPECS, slugify: slugify, normalizeAudioName: normalizeAudioName, normalizeDifficulty: normalizeDifficulty,
+      roundHalfUp: roundHalfUp, pad3: pad3, gridPoints: gridPoints, compose: compose,
+      buildChart: buildChart, dumpChart: dumpChart, dumpLabels: dumpLabels,
+      validateGameChart: validateGameChart, exportCatalogSnippet: exportCatalogSnippet,
+      parseLabels: parseLabels, mapLabel: mapLabel
+    };
+  }
+})();
+</script>
+</body>
+</html>

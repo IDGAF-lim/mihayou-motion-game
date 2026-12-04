@@ -1,0 +1,254 @@
+{
+  "chartId": "next-second-normal-v1",
+  "audio": "next-second.mp3",
+  "durationMs": 86230,
+  "difficulty": "normal",
+  "judgementWindowMs": 150,
+  "obstacles": [
+    {
+      "id": "001",
+      "hitTimeMs": 2609,
+      "type": "ground"
+    },
+    {
+      "id": "002",
+      "hitTimeMs": 3652,
+      "type": "ground"
+    },
+    {
+      "id": "003",
+      "hitTimeMs": 5739,
+      "type": "overhead"
+    },
+    {
+      "id": "004",
+      "hitTimeMs": 7826,
+      "type": "ground"
+    },
+    {
+      "id": "005",
+      "hitTimeMs": 9913,
+      "type": "ground"
+    },
+    {
+      "id": "006",
+      "hitTimeMs": 10957,
+      "type": "overhead"
+    },
+    {
+      "id": "007",
+      "hitTimeMs": 13043,
+      "type": "overhead"
+    },
+    {
+      "id": "008",
+      "hitTimeMs": 15130,
+      "type": "ground"
+    },
+    {
+      "id": "009",
+      "hitTimeMs": 16174,
+      "type": "ground"
+    },
+    {
+      "id": "010",
+      "hitTimeMs": 18261,
+      "type": "ground"
+    },
+    {
+      "id": "011",
+      "hitTimeMs": 19304,
+      "type": "overhead"
+    },
+    {
+      "id": "012",
+      "hitTimeMs": 21391,
+      "type": "ground"
+    },
+    {
+      "id": "013",
+      "hitTimeMs": 22435,
+      "type": "ground"
+    },
+    {
+      "id": "014",
+      "hitTimeMs": 25565,
+      "type": "overhead"
+    },
+    {
+      "id": "015",
+      "hitTimeMs": 27652,
+      "type": "ground"
+    },
+    {
+      "id": "016",
+      "hitTimeMs": 28696,
+      "type": "ground"
+    },
+    {
+      "id": "017",
+      "hitTimeMs": 30783,
+      "type": "overhead"
+    },
+    {
+      "id": "018",
+      "hitTimeMs": 31826,
+      "type": "overhead"
+    },
+    {
+      "id": "019",
+      "hitTimeMs": 33913,
+      "type": "ground"
+    },
+    {
+      "id": "020",
+      "hitTimeMs": 36000,
+      "type": "overhead"
+    },
+    {
+      "id": "021",
+      "hitTimeMs": 38087,
+      "type": "overhead"
+    },
+    {
+      "id": "022",
+      "hitTimeMs": 40174,
+      "type": "ground"
+    },
+    {
+      "id": "023",
+      "hitTimeMs": 41217,
+      "type": "ground"
+    },
+    {
+      "id": "024",
+      "hitTimeMs": 42261,
+      "type": "overhead"
+    },
+    {
+      "id": "025",
+      "hitTimeMs": 43304,
+      "type": "ground"
+    },
+    {
+      "id": "026",
+      "hitTimeMs": 44348,
+      "type": "overhead"
+    },
+    {
+      "id": "027",
+      "hitTimeMs": 46435,
+      "type": "ground"
+    },
+    {
+      "id": "028",
+      "hitTimeMs": 48522,
+      "type": "overhead"
+    },
+    {
+      "id": "029",
+      "hitTimeMs": 49973,
+      "type": "overhead"
+    },
+    {
+      "id": "030",
+      "hitTimeMs": 51652,
+      "type": "overhead"
+    },
+    {
+      "id": "031",
+      "hitTimeMs": 53217,
+      "type": "ground"
+    },
+    {
+      "id": "032",
+      "hitTimeMs": 55826,
+      "type": "ground"
+    },
+    {
+      "id": "033",
+      "hitTimeMs": 57584,
+      "type": "overhead"
+    },
+    {
+      "id": "034",
+      "hitTimeMs": 58957,
+      "type": "ground"
+    },
+    {
+      "id": "035",
+      "hitTimeMs": 61043,
+      "type": "overhead"
+    },
+    {
+      "id": "036",
+      "hitTimeMs": 62087,
+      "type": "ground"
+    },
+    {
+      "id": "037",
+      "hitTimeMs": 63130,
+      "type": "overhead"
+    },
+    {
+      "id": "038",
+      "hitTimeMs": 65217,
+      "type": "ground"
+    },
+    {
+      "id": "039",
+      "hitTimeMs": 68348,
+      "type": "ground"
+    },
+    {
+      "id": "040",
+      "hitTimeMs": 69391,
+      "type": "overhead"
+    },
+    {
+      "id": "041",
+      "hitTimeMs": 70435,
+      "type": "overhead"
+    },
+    {
+      "id": "042",
+      "hitTimeMs": 71478,
+      "type": "ground"
+    },
+    {
+      "id": "043",
+      "hitTimeMs": 74609,
+      "type": "ground"
+    },
+    {
+      "id": "044",
+      "hitTimeMs": 75652,
+      "type": "overhead"
+    },
+    {
+      "id": "045",
+      "hitTimeMs": 76696,
+      "type": "overhead"
+    },
+    {
+      "id": "046",
+      "hitTimeMs": 77739,
+      "type": "ground"
+    },
+    {
+      "id": "047",
+      "hitTimeMs": 79826,
+      "type": "overhead"
+    },
+    {
+      "id": "048",
+      "hitTimeMs": 81913,
+      "type": "overhead"
+    },
+    {
+      "id": "049",
+      "hitTimeMs": 83371,
+      "type": "ground"
+    }
+  ]
+}

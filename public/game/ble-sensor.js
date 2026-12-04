@@ -3,7 +3,7 @@
   const SERVICE = 'f000aa00-0451-4000-b000-000000000000';
   const STREAM = 'f000aa01-0451-4000-b000-000000000000';
   const SETTINGS = Object.freeze({ threshold: 3.2, release: 1.8, confirmMs: 30,
-    cooldownMs: 550, quietMs: 120, maxGapMs: 120, stallMs: 1000,
+  cooldownMs: 380, quietMs: 120, maxGapMs: 120, stallMs: 1000,
     gripMs: 1000, maxLagMs: 150 });
   function decodePacket(value) {
     if (!value || value.byteLength !== 20) return null;
@@ -59,14 +59,16 @@
         this.candidate = null; this.teaching = false; this.cooldownUntil = time + SETTINGS.cooldownMs;
         this.state('方向已记录 · 等待稳定'); return;
       }
-      if (time < this.cooldownUntil) return;
       if (magnitude <= SETTINGS.release) {
         this.candidate = null;
         if (this.quietAt === null) this.quietAt = time;
-        if (time - this.quietAt >= SETTINGS.quietMs) { this.armed = true; this.state('已就绪'); }
+        if (time >= this.cooldownUntil && time - this.quietAt >= SETTINGS.quietMs) {
+          this.armed = true; this.state('已就绪');
+        }
         return;
       }
       this.quietAt = null;
+      if (time < this.cooldownUntil) return;
       if (!this.armed) return;
       const projected = vector.reduce((sum, v, i) => sum + v * this.axis[i], 0), sign = Math.sign(projected);
       if (Math.abs(projected) < SETTINGS.threshold || Math.abs(projected) < magnitude * .7) { this.candidate = null; return; }
