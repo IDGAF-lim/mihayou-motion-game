@@ -70,6 +70,7 @@
   .btn.warn { background: #ea580c; color: #fff; }
   .btn.small { padding: 5px 10px; font-size: 12px; }
   .btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .analysis-status { flex: 1 1 260px; min-width: 0; margin: 0; color: var(--muted); font-size: 12px; }
 
   /* 试听与时间轴预览 */
   .preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -226,6 +227,10 @@
         </div>
       </div>
 
+      <div class="btnrow">
+        <button class="btn secondary" id="btnAutoGenerate" disabled>自动分析并生成三档</button>
+        <p class="analysis-status" id="analysisStatus" role="status">选择音乐后可自动估算节拍；分析结果是建议，导出前请试听确认。</p>
+      </div>
       <button class="btn primary" id="btnGenerate">生成三档谱面并执行游戏校验</button>
       <div class="log" id="genLog"></div>
 
@@ -237,6 +242,7 @@
         <div class="btnrow">
           <button class="btn secondary small" id="btnAllJson">下载全部 3 个 JSON</button>
           <button class="btn secondary small" id="btnAllTxt">下载全部 3 个 Audacity 标签</button>
+          <button class="btn ok small" id="btnSaveFolder">保存曲包到文件夹</button>
           <button class="btn ok small" id="btnCopyCatalog">复制 songs-catalog.js 曲目片段</button>
           <button class="btn secondary small" id="btnDownloadCatalog">下载曲目片段 .js</button>
         </div>
@@ -309,6 +315,7 @@
   </footer>
 </div>
 
+<script src="chart-analysis.js"></script>
 <script>
 (function () {
   'use strict';
@@ -552,7 +559,7 @@
   function clearLog(el) { el.innerHTML = ''; }
 
   /* ---------- Web Audio 音频解码与实时试听 ---------- */
-  var audioCtx = null, decodedBuffer = null, playSource = null;
+  var audioCtx = null, decodedBuffer = null, playSource = null, audioFileTicket = 0;
   var playing = false, playStartCtxTime = 0, playOffsetSec = 0, rafId = 0, lastCueIdx = -1;
   var generated = null, reverseChart = null, activeTab = 'easy';
 
@@ -571,10 +578,11 @@
       fr.readAsArrayBuffer(file);
     });
   }
-  async function loadAudioForPreview(file) {
+  async function loadAudioForPreview(file, ticket) {
     var ctx = ensureAudioCtx();
     var buf = await readArrayBuffer(file);
     var ab = await ctx.decodeAudioData(buf.slice(0));
+    if (ticket !== undefined && ticket !== audioFileTicket) return null;
     stopPlayback();
     decodedBuffer = ab;
     playOffsetSec = 0;
@@ -826,22 +834,57 @@
   $('audioFile').addEventListener('change', async function () {
     var f = this.files && this.files[0];
     if (!f) return;
+    var ticket = ++audioFileTicket;
     var g = $('genLog');
     var slug = slugify(f.name);
+    if (slug === 'clip') {
+      var hash = 2166136261;
+      for (var si = 0; si < f.name.length; si++) hash = Math.imul(hash ^ f.name.charCodeAt(si), 16777619);
+      slug = 'track-' + (hash >>> 0).toString(16);
+    }
     var normAudio = normalizeAudioName(f.name);
+    decodedBuffer = null;
+    generated = null;
+    $('genResult').style.display = 'none';
+    $('btnAutoGenerate').disabled = true;
+    $('analysisStatus').textContent = '正在读取音乐并测量时长…';
     $('clipId').value = slug;
     $('audioField').value = normAudio;
+    $('songTitle').value = basename(f.name).replace(/\.[^./\\]+$/, '').replace(/[_-]+/g, ' ').trim() || slug;
     if (normAudio !== basename(f.name)) {
       log(g, '已自动规范化音频名：' + f.name + ' → ' + normAudio + '（放入游戏目录时请同步改名）', 'warn');
     } else {
       log(g, '已载入音频：' + normAudio + '，chartId 前缀 = ' + slug, 'ok');
     }
     try {
-      var ms = await loadAudioForPreview(f);
+      var ms = await loadAudioForPreview(f, ticket);
+      if (ticket !== audioFileTicket) return;
       $('durationMs').value = ms;
+      $('btnAutoGenerate').disabled = false;
+      $('analysisStatus').textContent = '音乐已就绪。可自动分析，也可手动填写 BPM 或使用 Tap Tempo。';
       log(g, 'Web Audio 解码实测时长：' + ms + ' ms（上方试听器已就绪）', 'ok');
     } catch (e) {
+      if (ticket !== audioFileTicket) return;
+      $('analysisStatus').textContent = '音频读取失败；仍可手动填写时长、BPM 与偏移。';
       log(g, '音频解码失败：' + e.message + '，请手动填写 durationMs', 'err');
+    }
+  });
+
+  $('btnAutoGenerate').addEventListener('click', function () {
+    var status = $('analysisStatus');
+    if (!decodedBuffer) { status.textContent = '请先选择并读取音频文件。'; return; }
+    try {
+      var result = MihayouChartAnalysis.analyzeAudioBuffer(decodedBuffer);
+      $('bpm').value = result.bpm;
+      var confidentPhase = result.confidence >= 0.55;
+      if (confidentPhase) $('beatOffsetMs').value = result.beatOffsetMs;
+      status.textContent = '分析建议：BPM ' + result.bpm +
+        (confidentPhase ? ' · 起拍偏移 ' + result.beatOffsetMs + ' ms' : ' · 起拍偏移可信度偏低，保留原值') +
+        ' · 节拍规律度 ' + Math.round(result.confidence * 100) +
+        '%。这是估算值，请试听并按实际音乐微调。';
+      $('btnGenerate').click();
+    } catch (e) {
+      status.textContent = '自动分析未完成：' + e.message + '。你仍可手动填写 BPM 或使用 Tap Tempo。';
     }
   });
 
@@ -927,6 +970,45 @@
   $('btnAllTxt').addEventListener('click', function () {
     if (!generated) return;
     downloadAll(generated.files.filter(function (f) { return /\.txt$/.test(f.name); }));
+  });
+  $('btnSaveFolder').disabled = typeof window.showDirectoryPicker !== 'function';
+  $('btnSaveFolder').title = $('btnSaveFolder').disabled
+    ? '当前浏览器不支持文件夹写入，可分别下载 JSON、标签和曲库片段'
+    : '选择目标文件夹，保存所有难度谱面、标签、曲库片段和导入说明';
+  $('btnSaveFolder').addEventListener('click', async function () {
+    if (!generated) return;
+    if (typeof window.showDirectoryPicker !== 'function') {
+      log($('genLog'), '当前浏览器不支持文件夹写入，请使用单独下载按钮。', 'warn');
+      return;
+    }
+    try {
+      var directory = await window.showDirectoryPicker({ id: 'mihayou-chart-package', mode: 'readwrite' });
+      var files = generated.files.slice();
+      files.push({
+        name: generated.opts.clipId + '-catalog-entry.js',
+        text: exportCatalogSnippet(generated.opts, generated.charts),
+        mime: 'application/javascript;charset=utf-8'
+      });
+      files.push({
+        name: 'README-导入说明.txt',
+        text: '1. 将原音频复制到游戏 public/game/ 目录，并按谱面 audio 字段命名。\n' +
+          '2. 将曲库片段追加到 public/game/songs-catalog.js 的 SONGS 数组。\n' +
+          '3. 曲库片段已内嵌三档谱面；单独导出的 JSON 与标签文件可作为备份或用于外部编辑。\n' +
+          '4. 自动分析仅提供 BPM 和起拍建议；接入游戏前请试听并人工校准。\n',
+        mime: 'text/plain;charset=utf-8'
+      });
+      for (var i = 0; i < files.length; i++) {
+        var handle = await directory.getFileHandle(files[i].name, { create: true });
+        var writable = await handle.createWritable();
+        await writable.write(files[i].text);
+        await writable.close();
+      }
+      log($('genLog'), '已保存 ' + files.length + ' 个曲包文件；音频需按 README 单独复制。', 'ok');
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        log($('genLog'), '保存曲包失败：' + error.message, 'err');
+      }
+    }
   });
   $('btnCopyCatalog').addEventListener('click', function () {
     if (!generated) return;
