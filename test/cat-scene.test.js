@@ -83,3 +83,32 @@ test('the clear scene crops the matching friend-cat sprite frame', () => {
   assert.ok(draws.some(args => args[0] === sheet &&
     args.slice(1).join(',') === '270,0,135,152,300,183,90,102'));
 });
+
+test('authored jump and crouch frames keep the cat scale without body squashing', () => {
+  const draws = [];
+  const ctx = {
+    save() {}, restore() {}, beginPath() {}, ellipse() {}, fill() {}, translate() {}, rotate() {},
+    drawImage(...args) { draws.push(args); }
+  };
+  const scene = new Scene({ getContext: () => ctx });
+  const jumpFrame = {}, crouchFrame = {};
+  scene.scale = .25;
+  scene.runScaleFix = .9;
+  scene.frames = Array(14);
+  scene.frames[11] = jumpFrame;
+  scene.frames[13] = crouchFrame;
+  scene.frameBoxes = {
+    11: { sx: 0, sy: 0, sw: 478, sh: 480, footX: 240 },
+    13: { sx: 0, sy: 0, sw: 506, sh: 322, footX: 253 }
+  };
+
+  scene.animation = 'jump';
+  scene.drawCat(11, { action: 'jump', lift: 70, amount: 1 }, false, null);
+  scene.animation = 'crouch';
+  scene.drawCat(13, { action: 'crouch', lift: 0, amount: 1 }, false, null);
+
+  assert.equal(draws[0][0], jumpFrame);
+  assert.equal(draws[0][8], 480 * scene.scale);
+  assert.equal(draws[1][0], crouchFrame);
+  assert.equal(draws[1][8], 322 * scene.scale);
+});

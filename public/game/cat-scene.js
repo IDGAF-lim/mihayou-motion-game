@@ -168,8 +168,7 @@ class Scene{
   const x=CAT_X,lift=pose?.lift??0,footY=FLOOR_Y-lift;
   const ctx=this.ctx,isAction=['jump','crouch'].includes(this.animation);
   const box=isAction?this.frameBoxes[frame]:this.boxes[this.animation];
-  const scale=isAction?72/box.sh:this.scale*(this.animation==='run'?this.runScaleFix:1);
-  const heightScale=pose?.action==='crouch'?1-.53*pose.amount:1;
+  const scale=this.scale*(this.animation==='run'?this.runScaleFix:1);
   const hitAge=Number.isFinite(lastHitAtMs)?this.state.musicTimeMs-lastHitAtMs:Infinity;
   const flashing=hitAge>=0&&hitAge<500&&Math.floor(hitAge/80)%2===0;
   ctx.save();
@@ -187,7 +186,7 @@ class Scene{
   if(flashing)ctx.globalAlpha=.5;
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(this.frames[frame],box.sx,box.sy,box.sw,box.sh,
-   -(box.footX-box.sx)*scale,-box.sh*scale*heightScale,box.sw*scale,box.sh*scale*heightScale);
+   -(box.footX-box.sx)*scale,-box.sh*scale,box.sw*scale,box.sh*scale);
   ctx.restore();
  }
  drawStage(state){
