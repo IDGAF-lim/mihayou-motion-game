@@ -3,52 +3,109 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>咪哈友 · Funny Pigs</title>
+  <meta name="theme-color" content="#090b10">
+  <title>咪哈友 · 音乐避障</title>
   <link rel="stylesheet" href="style.css">
   <script src="/lucide.js" defer></script>
 </head>
 <body>
-<header><strong>咪哈友 <small id="header-song">Funny Pigs</small></strong><a href="/game/chartgen-%E8%B0%B1%E9%9D%A2%E5%B7%A5%E5%85%B7.html" title="打开谱面工作台"><i data-lucide="audio-lines"></i>谱面工作台</a><a href="/" title="打开设备连接与测试台"><i data-lucide="smartphone"></i>设备连接</a><span id="connection">正在连接</span></header>
+<aside class="side-art side-art-left" aria-hidden="true">
+  <span class="art-rail"></span>
+  <span class="art-index">01 / MOON GARDEN</span>
+  <svg class="moon-art" viewBox="0 0 160 160" fill="none">
+    <path class="moon-ring" d="M105 15a61 61 0 1 0 39 99A54 54 0 0 1 105 15Z"/>
+    <circle class="star" cx="27" cy="45" r="2"/><circle class="star" cx="135" cy="37" r="2"/><path class="star" d="M38 91v9m-4.5-4.5h9"/>
+    <circle class="moon-dot" cx="117" cy="72" r="2"/><circle class="moon-dot" cx="98" cy="104" r="1.5"/>
+  </svg>
+  <span class="art-divider"></span>
+  <svg class="cute-cat" viewBox="0 0 180 160" fill="none">
+    <path class="cat-shape" d="M42 73 38 38q-1-9 7-3l29 22q16-7 32 0l29-22q8-6 7 3l-4 36q13 16 13 39 0 34-37 34H66q-38 0-38-34 0-23 14-40Z"/>
+    <path class="cat-inner" d="m49 48 18 15m64-15-18 15"/>
+    <ellipse class="cat-eye" cx="66" cy="88" rx="5" ry="7"/><ellipse class="cat-eye" cx="114" cy="88" rx="5" ry="7"/>
+    <circle class="cat-glint" cx="68" cy="85" r="1.7"/><circle class="cat-glint" cx="116" cy="85" r="1.7"/>
+    <path class="cat-face" d="M87 99q3-4 6 0l-3 3-3-3Zm3 4v5m0 0q-6 7-12 0m12 0q6 7 12 0m-41-10-17-3m17 9-18 2m65-8 17-3m-17 9 18 2"/>
+    <path class="cat-paws" d="M60 139v7m10-7v7m40-7v7m10-7v7"/>
+    <path class="cat-cheek" d="M48 101h12m60 0h12"/>
+    <path class="star" d="M25 60v7m-3.5-3.5h7m111 42v7m-3.5-3.5h7"/>
+  </svg>
+  <span class="art-caption">月光巡游中</span>
+</aside>
+<aside class="side-art side-art-right" aria-hidden="true">
+  <span class="art-rail"></span>
+  <span class="art-index">02 / NIGHT SNACK</span>
+  <svg class="fish-stack" viewBox="0 0 170 230" fill="none">
+    <path class="fish" d="m51 54 37-14 17 13-17 14-37-13Zm0 0-11-11v22l11-11Zm15-7-5 14m16-19-5 25"/>
+    <path class="fish fish-two" d="m70 113 29-11 13 10-13 11-29-10Zm0 0-9-9v18l9-9Zm12-6-4 12m13-16-4 20"/>
+    <path class="fish fish-three" d="m38 166 34-13 15 12-15 12-34-11Zm0 0-10-10v20l10-10Zm14-7-4 13m14-17-4 22"/>
+    <path class="orbit" d="M111 36c31 17 43 48 34 78m-6 17c-10 20-28 34-51 39"/><circle class="star" cx="143" cy="30" r="2.5"/><path class="star" d="M128 190v9m-4-4h8"/>
+  </svg>
+  <span class="art-caption">给猫猫的夜宵</span>
+</aside>
+<header>
+  <strong>咪哈友</strong>
+  <span id="header-song" class="track-chip">Funny Pigs</span>
+  <nav class="top-nav" aria-label="站内导航">
+    <a href="/game/chartgen-%E8%B0%B1%E9%9D%A2%E5%B7%A5%E5%85%B7.html" title="打开谱面工作台"><i data-lucide="audio-lines"></i>谱面工作台</a>
+    <a href="/" title="打开设备连接与测试台"><i data-lucide="smartphone"></i>设备连接</a>
+  </nav>
+  <span id="connection">正在连接</span>
+</header>
 <main>
-  <div class="track-line"><div><p id="track-eyebrow" class="eyebrow">Funny Pigs · 30 s</p><h1>音乐避障</h1></div><span id="phone-status">等待 MihaSensor</span></div>
-  <section class="ble-panel" aria-label="蓝牙传感器">
-    <button id="ble-connect"><i data-lucide="bluetooth"></i><span>连接手机蓝牙</span></button>
-    <button id="ble-calibrate" disabled><i data-lucide="crosshair"></i>校准动作</button>
-    <button id="ble-keyboard" hidden><i data-lucide="keyboard"></i>使用键盘</button>
-    <span id="ble-status" role="status">未连接</span>
-  </section>
-  <section class="setup" aria-label="对局设置">
-    <div class="controls">
-      <fieldset id="mode-options"><legend>模式</legend><label><input type="radio" name="mode" value="single" checked>单人</label><label><input type="radio" name="mode" value="versus">双人轮流</label></fieldset>
-      <label for="song">曲目</label><select id="song"></select>
-      <label for="difficulty">难度</label><select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select>
-      <span id="difficulty-detail"></span>
+  <div class="track-line">
+    <div class="track-head">
+      <p id="track-eyebrow" class="eyebrow">Funny Pigs · 30 s</p>
+      <h1>音乐避障</h1>
     </div>
-    <div id="player-names" class="controls" hidden><label>玩家 1 <input id="name-1" maxlength="16" value="玩家 1"></label><label>玩家 2 <input id="name-2" maxlength="16" value="玩家 2"></label></div>
-  </section>
-  <div class="controls play-controls">
-    <button id="start" class="primary" disabled><i data-lucide="play"></i><span>加载中</span></button>
-    <button id="next-player" class="primary" hidden><i data-lucide="arrow-right"></i><span>交给玩家 2</span></button>
-    <button id="pause" disabled><i data-lucide="pause"></i><span>暂停</span></button>
-    <button id="stop" disabled title="结束本局，成绩作废"><i data-lucide="square"></i>结束</button>
-    <button id="ready"><i data-lucide="rotate-ccw"></i>重新准备</button>
-    <div class="keyboard-controls" role="group" aria-label="键盘控制">
-      <button data-game-action="swing_up" title="跳跃（↑ / 空格）" aria-label="跳跃（上方向键或空格）" disabled><i data-lucide="arrow-up"></i></button>
-      <button data-game-action="swing_down" title="下蹲（↓）" aria-label="下蹲（下方向键）" disabled><i data-lucide="arrow-down"></i></button>
-    </div>
+    <span id="phone-status">等待 MihaSensor</span>
   </div>
-  <section class="calibration" aria-label="判定校准">
-    <div class="controls"><strong>判定校准</strong><button id="practice"><i data-lucide="volume-2"></i>试听节拍</button><button id="auto-calibrate"><i data-lucide="audio-lines"></i>自动校准 8 拍</button><button id="cancel-calibration" hidden><i data-lucide="square"></i>停止校准</button></div>
-    <div class="controls offset-controls"><label for="offset-slider">判定偏移</label><input id="offset-slider" type="range" min="-200" max="400" step="5" value="0" aria-label="判定偏移滑条"><label><input id="offset" type="number" min="-200" max="400" step="5" value="0" aria-label="判定偏移毫秒"> ms</label></div>
+
+  <section class="block console" aria-label="对局准备">
+    <div class="block-head"><span class="step">01</span><h2>连接与设置</h2><span class="block-note">先连蓝牙，再选曲目与难度</span></div>
+    <section class="ble-panel" aria-label="蓝牙传感器">
+      <button id="ble-connect"><i data-lucide="bluetooth"></i><span>连接手机蓝牙</span></button>
+      <button id="ble-calibrate" disabled><i data-lucide="crosshair"></i>校准动作</button>
+      <button id="ble-keyboard" hidden><i data-lucide="keyboard"></i>使用键盘</button>
+      <span id="ble-status" role="status">未连接</span>
+    </section>
+    <section class="setup" aria-label="对局设置">
+      <div class="controls">
+        <fieldset id="mode-options"><legend>模式</legend><label><input type="radio" name="mode" value="single" checked>单人</label><label><input type="radio" name="mode" value="versus">双人轮流</label></fieldset>
+        <label for="song">曲目</label><select id="song"></select>
+        <label for="difficulty">难度</label><select id="difficulty"><option value="easy">简单</option><option value="normal" selected>普通</option><option value="hard">困难</option></select>
+        <span id="difficulty-detail"></span>
+      </div>
+      <div id="player-names" class="controls" hidden><label>玩家 1 <input id="name-1" maxlength="16" value="玩家 1"></label><label>玩家 2 <input id="name-2" maxlength="16" value="玩家 2"></label></div>
+    </section>
+    <div class="controls play-controls">
+      <button id="start" class="primary" disabled><i data-lucide="play"></i><span>加载中</span></button>
+      <button id="next-player" class="primary" hidden><i data-lucide="arrow-right"></i><span>交给玩家 2</span></button>
+      <button id="pause" disabled><i data-lucide="pause"></i><span>暂停</span></button>
+      <button id="stop" disabled title="结束本局，成绩作废"><i data-lucide="square"></i>结束</button>
+      <button id="ready"><i data-lucide="rotate-ccw"></i>重新准备</button>
+      <div class="keyboard-controls" role="group" aria-label="键盘控制">
+        <button data-game-action="swing_up" title="跳跃（↑ / 空格）" aria-label="跳跃（上方向键或空格）" disabled><i data-lucide="arrow-up"></i></button>
+        <button data-game-action="swing_down" title="下蹲（↓）" aria-label="下蹲（下方向键）" disabled><i data-lucide="arrow-down"></i></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="block calibration" aria-label="判定校准">
+    <div class="block-head"><span class="step">02</span><h2>判定校准</h2><span class="block-note">先校准动作，再校准音乐偏移</span></div>
+    <div class="controls"><button id="practice"><i data-lucide="volume-2"></i>试听节拍</button><button id="auto-calibrate"><i data-lucide="audio-lines"></i>自动校准 8 拍</button><button id="cancel-calibration" hidden><i data-lucide="square"></i>停止校准</button></div>
+    <div class="controls offset-controls"><label for="offset-slider">判定偏移</label><input id="offset-slider" type="range" min="-200" max="400" step="5" value="0" aria-label="判定偏移滑条"><label class="offset-number"><input id="offset" type="number" min="-200" max="400" step="5" value="0" aria-label="判定偏移毫秒"> ms</label></div>
     <div class="calibration-status"><span id="offset-status" role="status">偏移 0 ms</span><span id="calibration-status" role="status">尚未校准</span></div>
   </section>
-  <div class="stats"><span id="phase">准备</span><span id="current-player">玩家 1</span><span id="timer">0.00 / 30.00 s</span><span id="score">通过 0</span><span id="lives" aria-label="剩余生命 3/3"></span></div>
-  <canvas id="stage" width="1000" height="360" tabindex="0" aria-label="猫猫音乐避障游戏"></canvas>
-  <p id="feedback" role="status">准备就绪</p>
+
+  <section class="stage" aria-label="游戏画面">
+    <div class="stats"><span id="phase">准备</span><span id="current-player">玩家 1</span><span id="timer">0.00 / 30.00 s</span><span id="score">通过 0</span><span id="lives" aria-label="剩余生命 3/3"></span></div>
+    <canvas id="stage" width="1000" height="360" tabindex="0" aria-label="猫猫音乐避障游戏"></canvas>
+    <p id="feedback" role="status">准备就绪</p>
+  </section>
+
   <section id="results" aria-label="成绩" hidden><h2 id="verdict"></h2><div class="table-scroll"><table><thead><tr><th>玩家</th><th>通过障碍</th><th>存活时间</th><th>剩余生命</th><th>结果</th></tr></thead><tbody id="result-rows"></tbody></table></div><button id="export-score"><i data-lucide="download"></i>导出成绩</button></section>
   <details><summary>联调</summary><p>通信局号：<code id="session">尚未连接</code></p><div class="controls"><button data-action="swing_up" title="模拟上挥"><i data-lucide="arrow-up"></i>上挥</button><button data-action="swing_down" title="模拟下挥"><i data-lucide="arrow-down"></i>下挥</button></div><pre id="log"></pre></details>
 </main>
-<footer><span id="chart-footer"></span><a href="/apps/sensor-integrated.apk">下载蓝牙终端 App</a></footer>
+<footer><span id="chart-footer"></span><nav class="foot-links"><a href="/game/chartgen-%E8%B0%B1%E9%9D%A2%E5%B7%A5%E5%85%B7.html"><i data-lucide="audio-lines"></i>谱面工作台</a><a href="/apps/sensor-integrated.apk"><i data-lucide="download"></i>下载蓝牙终端 App</a></nav></footer>
 <script src="/game-link.js"></script><script src="songs-catalog.js"></script><script src="game.js"></script><script src="calibration.js"></script><script src="match.js"></script><script src="ble-sensor.js"></script><script src="cat-scene.js"></script><script src="app.js"></script>
 </body>
 </html>

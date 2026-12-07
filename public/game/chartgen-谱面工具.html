@@ -3,150 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>咪哈友 · 谱面工作台 v2（生成 / 试听预览 / Tap BPM / 校验导出）</title>
-<style>
-  :root {
-    --bg: #f4f6fb; --card: #ffffff; --line: #dce3ee; --ink: #1e293b;
-    --muted: #5b6776; --accent: #2563eb; --accent-soft: #e8f0ff;
-    --ok: #0f7b46; --ok-soft: #e7f7ef;
-    --warn: #a4530a; --warn-soft: #fff3e2;
-    --err: #b3261e; --err-soft: #fdecec;
-    --ground: #0ea5e9; --overhead: #f97316;
-    --mono: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 20px 18px 44px; background: var(--bg); color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
-    font-size: 14px; line-height: 1.55;
-  }
-  .wrap { max-width: 1440px; margin: 0 auto; }
-  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-  h1 { font-size: 21px; margin: 0; }
-  .sub { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
-  .badges { display: flex; flex-wrap: wrap; gap: 6px; }
-  .badge {
-    font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-    background: var(--accent-soft); color: var(--accent); border: 1px solid #c9dbff;
-  }
-  .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: #b7e6ce; }
-  .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: #f4d2a1; }
-
-  .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 16px 18px 18px; box-shadow: 0 1px 3px rgba(20,40,80,.05);
-    margin-bottom: 16px;
-  }
-  .card h2 { font-size: 16px; margin: 0 0 4px; }
-  .card .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
-  .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-  @media (max-width: 1040px) { .columns { grid-template-columns: 1fr; } }
-
-  .sec-title { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 14px 0 8px; letter-spacing: .3px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
-  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 12px; }
-  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .field.full { grid-column: 1 / -1; }
-  label { font-size: 12.5px; font-weight: 600; color: #334155; }
-  label .tip { font-weight: 400; color: var(--muted); }
-  input[type=text], input[type=number], input[type=file], select, textarea {
-    width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px;
-    background: #fff; color: var(--ink); font-size: 13px; font-family: inherit;
-  }
-  input[type=file] { padding: 6px; font-size: 12.5px; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
-
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    border: 1px solid transparent; border-radius: 8px; padding: 7px 13px;
-    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
-    background: var(--accent); color: #fff;
-  }
-  .btn:hover:not(:disabled) { filter: brightness(.94); }
-  .btn:disabled { opacity: .45; cursor: not-allowed; }
-  .btn.primary { width: 100%; padding: 10px; font-size: 14.5px; margin-top: 12px; }
-  .btn.secondary { background: #fff; color: var(--accent); border-color: #b9cdf7; }
-  .btn.ok { background: var(--ok); color: #fff; }
-  .btn.warn { background: #ea580c; color: #fff; }
-  .btn.small { padding: 5px 10px; font-size: 12px; }
-  .btnrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-  .analysis-status { flex: 1 1 260px; min-width: 0; margin: 0; color: var(--muted); font-size: 12px; }
-
-  /* 试听与时间轴预览 */
-  .preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .preview-bar input[type=range] { flex: 1; min-width: 180px; }
-  .time-readout { font-family: var(--mono); font-size: 12.5px; color: var(--ink); min-width: 120px; text-align: right; }
-  canvas#timeline {
-    width: 100%; height: 150px; display: block; border: 1px solid var(--line);
-    border-radius: 9px; background: #0f172a; cursor: pointer;
-  }
-  .tap-box {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-    margin-top: 10px; padding: 10px 12px; border-radius: 9px;
-    background: #f8fafc; border: 1px solid var(--line);
-  }
-  .tap-readout { font-family: var(--mono); font-size: 12.5px; color: #334155; flex: 1; min-width: 220px; }
-  .chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: #334155; cursor: pointer; }
-  .chk input { width: auto; margin: 0; }
-
-  .log {
-    margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 12.5px;
-    background: #f7f9fc; border: 1px solid var(--line); color: var(--muted);
-    max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word;
-  }
-  .log:empty { display: none; }
-  .log .ok { color: var(--ok); } .log .warn { color: var(--warn); } .log .err { color: var(--err); }
-
-  .tabs { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
-  .tab {
-    border: 1px solid var(--line); background: #fff; color: var(--muted);
-    border-radius: 7px 7px 0 0; padding: 6px 13px; cursor: pointer; font-size: 12.5px; font-weight: 700;
-  }
-  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  pre.preview {
-    margin: 0; border: 1px solid var(--line); border-top: 2px solid var(--accent);
-    border-radius: 0 8px 8px 8px; background: #fbfcfe; padding: 11px;
-    font-family: var(--mono); font-size: 12px; line-height: 1.45;
-    max-height: 280px; overflow: auto; color: #2b3646;
-  }
-  .filelist { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
-  .filerow {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px;
-  }
-  .filerow .name { font-family: var(--mono); font-size: 12px; color: #35404f; word-break: break-all; }
-  .drop {
-    border: 2px dashed #b9c8dc; border-radius: 10px; padding: 16px 12px; text-align: center;
-    background: #fafcff; color: var(--muted); font-size: 13px; transition: .15s;
-  }
-  .drop.hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-  .drop strong { color: var(--accent); }
-  textarea.out {
-    margin-top: 10px; min-height: 240px; resize: vertical;
-    font-family: var(--mono); font-size: 12px; line-height: 1.45;
-  }
-  footer { margin-top: 16px; color: var(--muted); font-size: 12.5px; line-height: 1.7; }
-  footer code { font-family: var(--mono); background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
-</style>
+<title>咪哈友 · 谱面工作台</title>
+<link rel="stylesheet" href="chartgen.css">
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <h1>咪哈友 · 谱面工作台 v2</h1>
-      <p class="sub">纯前端单页（双击即可运行）· 对齐游戏 <code>easy / normal / hard</code> 校验规范 · 支持网页内试听预览、Tap BPM 与曲库一键导出</p>
+      <p class="eyebrow">MIHAYOU · CREATOR TOOLS</p>
+      <h1>谱面工作台</h1>
+      <p class="sub">选择音乐，自动分析节拍并生成可试听、可校验的游戏谱面。</p>
     </div>
+    <a class="nav-link back" href="./">返回游戏</a>
+    <a class="nav-link" href="../">设备连接</a>
+    <div class="workflow"><span>01 选音乐</span><span>02 自动分析</span><span>03 试听微调</span><span>04 导出</span></div>
     <div class="badges">
-      <span class="badge ok">game.js 同款校验</span>
-      <span class="badge">BLE 冷却线 380ms</span>
-      <span class="badge warn">Hard 间隔下限 450ms</span>
+      <span class="badge ok">游戏规则校验</span>
+      <span class="badge">音频节拍分析</span>
+      <span class="badge warn">建议试听确认</span>
     </div>
   </header>
 
   <!-- ==================== 区域零：试听预览 + Tap Tempo ==================== -->
   <section class="card">
-    <h2>实时试听 · 谱面时间轴预览 &amp; Tap Tempo 测速</h2>
-    <p class="hint">在下方区域一选择本地音频后，可直接在这里边听边看节拍与障碍对齐情况；点击时间轴可跳转进度，按 <code>T</code> 键或按钮可跟着鼓点测 BPM。</p>
+      <h2><span class="step">01</span>试听与时间轴</h2>
+      <p class="hint">生成后播放音乐，查看节拍网格与障碍是否贴合。点击时间轴跳转；也可按 T 键手动测速。</p>
     <div class="preview-bar">
       <button class="btn small" id="btnPlayPause" disabled>播放试听</button>
       <button class="btn small secondary" id="btnStopAudio" disabled>回到开头</button>
@@ -172,8 +53,8 @@
   <div class="columns">
     <!-- ==================== 区域一：正向生成 ==================== -->
     <section class="card">
-      <h2>区域一 · 正向生成（三档游戏谱面 + 曲库片段）</h2>
-      <p class="hint">选音频 → 自动识别真实时长与规范英文文件名 → 填中文歌名与 BPM → 一键生成 <code>easy / normal / hard</code> 三档谱面并实时校验。</p>
+      <h2><span class="step">02</span>新建曲目</h2>
+      <p class="hint">选音乐后会自动读取时长、填写文件名并分析 BPM 与起拍位置。分析值是建议，导出前请试听确认。</p>
 
       <div class="sec-title">① 音频与曲目信息</div>
       <div class="grid2">
@@ -227,11 +108,11 @@
         </div>
       </div>
 
-      <div class="btnrow">
-        <button class="btn secondary" id="btnAutoGenerate" disabled>自动分析并生成三档</button>
-        <p class="analysis-status" id="analysisStatus" role="status">选择音乐后可自动估算节拍；分析结果是建议，导出前请试听确认。</p>
+      <div class="generate-actions">
+        <button class="btn primary" id="btnAutoGenerate" disabled>自动分析并生成三档</button>
+        <button class="btn secondary" id="btnGenerate">使用当前参数生成</button>
       </div>
-      <button class="btn primary" id="btnGenerate">生成三档谱面并执行游戏校验</button>
+      <p class="analysis-status" id="analysisStatus" role="status">先选择一首音乐，即可自动分析并生成谱面。</p>
       <div class="log" id="genLog"></div>
 
       <div id="genResult" style="display:none">
@@ -242,7 +123,7 @@
         <div class="btnrow">
           <button class="btn secondary small" id="btnAllJson">下载全部 3 个 JSON</button>
           <button class="btn secondary small" id="btnAllTxt">下载全部 3 个 Audacity 标签</button>
-          <button class="btn ok small" id="btnSaveFolder">保存曲包到文件夹</button>
+          <button class="btn ok small" id="btnSaveFolder">保存完整曲包到文件夹</button>
           <button class="btn ok small" id="btnCopyCatalog">复制 songs-catalog.js 曲目片段</button>
           <button class="btn secondary small" id="btnDownloadCatalog">下载曲目片段 .js</button>
         </div>
@@ -251,8 +132,8 @@
 
     <!-- ==================== 区域二：反向转换 & JSON 修复校验 ==================== -->
     <section class="card">
-      <h2>区域二 · 反向转换（Audacity 标签 / 旧 JSON → 标准游戏 JSON）</h2>
-      <p class="hint">拖入 Audacity <code>.txt</code> 标签或旧版 <code>.json</code>（自动将 <code>simple</code> 修复为 <code>easy</code>），排序、重编 ID 并按 <code>game.js</code> + 380ms 蓝牙冷却校验。</p>
+      <h2><span class="step">03</span>导入并修复旧谱面</h2>
+      <p class="hint">拖入 Audacity 标签或旧版 JSON，自动识别曲目、排序并重编编号，再按游戏规则检查。</p>
 
       <div class="sec-title">① 拖入标签 .txt 或旧版 .json</div>
       <div class="drop" id="dropZone">
@@ -308,10 +189,15 @@
   </div>
 
   <footer>
-    <strong>v2 规范说明：</strong><br>
-    1. 难度枚举已统一对齐 <code>game.js</code>：<code>easy</code>（±220ms）/ <code>normal</code>（±150ms）/ <code>hard</code>（±100ms），彻底移除会报错的 <code>simple</code>。<br>
-    2. 最小间隔下限：<code>easy ≥ 1000ms</code>、<code>normal ≥ 600ms</code>、<code>hard ≥ 450ms</code>；内置 BLE 冷却红线检测（<code>380ms</code>），任何低于 380ms 的相邻障碍都会高亮预警。<br>
-    3. <code>audio</code> 字段默认按 <code>slugify(文件名).mp3</code> 规范化（去除空格与大写），避免跨系统路径匹配失败。
+    <details class="spec-notes">
+      <summary>规范说明 · 生成与校验规则</summary>
+      <ol>
+        <li>难度枚举已统一对齐 <code>game.js</code>：<code>easy</code>（±220ms）/ <code>normal</code>（±150ms）/ <code>hard</code>（±100ms），彻底移除会报错的 <code>simple</code>。</li>
+        <li>最小间隔下限：<code>easy ≥ 1000ms</code>、<code>normal ≥ 600ms</code>、<code>hard ≥ 450ms</code>；内置 BLE 冷却红线检测（<code>380ms</code>），任何低于 380ms 的相邻障碍都会高亮预警。</li>
+        <li>音频起音分析只提供节拍建议，复杂编曲、弱拍和切分音可能影响 BPM 与起拍估算；请试听并调整。生成的障碍会优先落在检测到的强起音附近。</li>
+        <li>导出前请确认 <code>durationMs</code> 与音频实测长度的误差在 ±100ms 内，否则游戏会拒绝加载该曲目。</li>
+      </ol>
+    </details>
   </footer>
 </div>
 
@@ -328,20 +214,20 @@
 
   var LEVEL_WINDOWS = { easy: 220, normal: 150, hard: 100 };
 
-  // 与咪哈友 380ms BLE 冷却对齐的三档生成参数
+  // 每 30 秒障碍目标数；短曲按有效生成区同比缩放
   var SPECS = {
     easy: {
-      steps: [3, 4, 5], weights: [0.2, 0.6, 0.2],
+      targetPer30s: 12,
       pattern: ['ground', 'overhead', 'overhead', 'ground', 'ground', 'overhead'],
       minGapMs: 1000, maxConsecutiveSame: 2
     },
     normal: {
-      steps: [2], weights: [1.0],
+      targetPer30s: 17,
       pattern: ['ground', 'ground', 'overhead', 'ground', 'overhead', 'overhead'],
       minGapMs: 600, maxConsecutiveSame: 2
     },
     hard: {
-      steps: [1, 2], weights: [0.7, 0.3],
+      targetPer30s: 24,
       pattern: ['ground', 'overhead', 'ground', 'ground', 'overhead', 'overhead'],
       minGapMs: HARD_MIN_GAP_MS, maxConsecutiveSame: 3
     }
@@ -373,34 +259,6 @@
     if (v === 'simple') return 'easy';
     if (DIFFICULTIES.indexOf(v) >= 0) return v;
     return 'normal';
-  }
-
-  function hashSeed(seed, difficulty) {
-    var h = 2166136261 >>> 0, s = String(seed) + ':' + difficulty;
-    for (var i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return h >>> 0;
-  }
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = a + 0x6D2B79F5 | 0;
-      var t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  }
-  function pickStep(rng, spec) {
-    if (spec.steps.length === 1) return spec.steps[0];
-    var total = 0, i;
-    for (i = 0; i < spec.weights.length; i++) total += spec.weights[i];
-    var r = rng() * total, acc = 0;
-    for (i = 0; i < spec.steps.length; i++) {
-      acc += spec.weights[i];
-      if (r < acc) return spec.steps[i];
-    }
-    return spec.steps[spec.steps.length - 1];
   }
 
   function gridPoints(bpm, offsetMs, durationMs) {
@@ -435,16 +293,44 @@
       throw new Error('有效区 [' + start + ', ' + end + '] 内没有节拍网格点。');
     }
 
-    var rng = mulberry32(hashSeed(seed, diff));
-    var obstacles = [], dropped = [], i = 0, lastT = null, lastType = null, streak = 0;
-    while (i < candidates.length) {
-      var step = pickStep(rng, spec);
-      var t = candidates[i];
-      if (lastT !== null && t - lastT < spec.minGapMs) {
-        dropped.push({ hitTimeMs: t, reason: 'minGapMs' });
-        i += step;
-        continue;
+    var onsetScores = null, onsetScale = 1;
+    if (Array.isArray(opts.onsets) && opts.onsets.length) {
+      onsetScores = candidates.map(function (time) {
+        var strongest = 0;
+        for (var oi = 0; oi < opts.onsets.length; oi++) {
+          var delta = Math.abs(opts.onsets[oi].timeMs - time);
+          if (delta <= 90) strongest = Math.max(strongest,
+            opts.onsets[oi].strength * (1 - delta / 110));
+        }
+        return strongest;
+      });
+      var nonzeroScores = onsetScores.filter(function (score) { return score > 0; })
+        .sort(function (a, b) { return a - b; });
+      if (nonzeroScores.length) onsetScale = nonzeroScores[Math.floor(nonzeroScores.length * 0.7)] || 1;
+      else onsetScores = null;
+    }
+    var targetCount = Math.max(1, roundHalfUp((end - start) / 30000 * spec.targetPer30s));
+    var selected = [], dropped = [], used = Object.create(null), lastT = null, lastType = null, streak = 0;
+    for (var slot = 0; slot < targetCount; slot++) {
+      var ideal = start + (slot + 0.5) * (end - start) / targetCount;
+      var best = -1, bestScore = -Infinity;
+      for (var ci = 0; ci < candidates.length; ci++) {
+        if (used[ci]) continue;
+        var candidateTime = candidates[ci];
+        if (lastT !== null && candidateTime - lastT < spec.minGapMs) continue;
+        var distance = Math.abs(candidateTime - ideal);
+        var onsetBonus = onsetScores ? Math.min(1, onsetScores[ci] / onsetScale) * Math.min(beatMs * 0.18, 90) : 0;
+        var score = -distance + onsetBonus;
+        if (score > bestScore) { best = ci; bestScore = score; }
       }
+      if (best < 0) throw new Error(diff + ' 难度在当前 BPM、时长和最小间隔下无法排入目标 ' + targetCount + ' 个障碍；请调整 BPM 或缩短前后留白。');
+      used[best] = true;
+      selected.push(candidates[best]);
+      lastT = candidates[best];
+    }
+    var obstacles = [];
+    for (var oi = 0; oi < selected.length; oi++) {
+      var t = selected[oi];
       var typ = spec.pattern[obstacles.length % spec.pattern.length];
       if (lastType === typ && streak >= spec.maxConsecutiveSame) typ = otherType(typ);
       if (obstacles.length + 1 > MAX_OBSTACLES) {
@@ -452,10 +338,8 @@
       }
       obstacles.push({ id: pad3(obstacles.length + 1), hitTimeMs: t, type: typ });
       streak = (typ === lastType) ? streak + 1 : 1;
-      lastType = typ; lastT = t;
-      i += step;
+      lastType = typ;
     }
-    if (!obstacles.length) throw new Error('有效区内没有可保留的障碍（minGapMs 可能过大）');
     return { obstacles: obstacles, dropped: dropped, start: start, end: end, beatMs: beatMs };
   }
 
@@ -559,9 +443,9 @@
   function clearLog(el) { el.innerHTML = ''; }
 
   /* ---------- Web Audio 音频解码与实时试听 ---------- */
-  var audioCtx = null, decodedBuffer = null, playSource = null, audioFileTicket = 0;
+  var audioCtx = null, decodedBuffer = null, playSource = null;
   var playing = false, playStartCtxTime = 0, playOffsetSec = 0, rafId = 0, lastCueIdx = -1;
-  var generated = null, reverseChart = null, activeTab = 'easy';
+  var generated = null, reverseChart = null, activeTab = 'easy', audioAnalysis = null;
 
   function ensureAudioCtx() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -578,11 +462,10 @@
       fr.readAsArrayBuffer(file);
     });
   }
-  async function loadAudioForPreview(file, ticket) {
+  async function loadAudioForPreview(file) {
     var ctx = ensureAudioCtx();
     var buf = await readArrayBuffer(file);
     var ab = await ctx.decodeAudioData(buf.slice(0));
-    if (ticket !== undefined && ticket !== audioFileTicket) return null;
     stopPlayback();
     decodedBuffer = ab;
     playOffsetSec = 0;
@@ -834,7 +717,6 @@
   $('audioFile').addEventListener('change', async function () {
     var f = this.files && this.files[0];
     if (!f) return;
-    var ticket = ++audioFileTicket;
     var g = $('genLog');
     var slug = slugify(f.name);
     if (slug === 'clip') {
@@ -843,29 +725,27 @@
       slug = 'track-' + (hash >>> 0).toString(16);
     }
     var normAudio = normalizeAudioName(f.name);
-    decodedBuffer = null;
+    $('clipId').value = slug;
+    $('audioField').value = normAudio;
+    $('songTitle').value = basename(f.name).replace(/\.[^./\\]+$/, '').replace(/[_-]+/g, ' ').trim() || slug;
+    audioAnalysis = null;
     generated = null;
     $('genResult').style.display = 'none';
     $('btnAutoGenerate').disabled = true;
     $('analysisStatus').textContent = '正在读取音乐并测量时长…';
-    $('clipId').value = slug;
-    $('audioField').value = normAudio;
-    $('songTitle').value = basename(f.name).replace(/\.[^./\\]+$/, '').replace(/[_-]+/g, ' ').trim() || slug;
     if (normAudio !== basename(f.name)) {
       log(g, '已自动规范化音频名：' + f.name + ' → ' + normAudio + '（放入游戏目录时请同步改名）', 'warn');
     } else {
       log(g, '已载入音频：' + normAudio + '，chartId 前缀 = ' + slug, 'ok');
     }
     try {
-      var ms = await loadAudioForPreview(f, ticket);
-      if (ticket !== audioFileTicket) return;
+      var ms = await loadAudioForPreview(f);
       $('durationMs').value = ms;
       $('btnAutoGenerate').disabled = false;
-      $('analysisStatus').textContent = '音乐已就绪。可自动分析，也可手动填写 BPM 或使用 Tap Tempo。';
+      $('analysisStatus').textContent = '音乐已就绪。点击“自动分析并生成三档”，或先试听后手动调整参数。';
       log(g, 'Web Audio 解码实测时长：' + ms + ' ms（上方试听器已就绪）', 'ok');
     } catch (e) {
-      if (ticket !== audioFileTicket) return;
-      $('analysisStatus').textContent = '音频读取失败；仍可手动填写时长、BPM 与偏移。';
+      $('analysisStatus').textContent = '音频读取失败，请检查格式后重新选择。';
       log(g, '音频解码失败：' + e.message + '，请手动填写 durationMs', 'err');
     }
   });
@@ -874,17 +754,17 @@
     var status = $('analysisStatus');
     if (!decodedBuffer) { status.textContent = '请先选择并读取音频文件。'; return; }
     try {
-      var result = MihayouChartAnalysis.analyzeAudioBuffer(decodedBuffer);
-      $('bpm').value = result.bpm;
-      var confidentPhase = result.confidence >= 0.55;
-      if (confidentPhase) $('beatOffsetMs').value = result.beatOffsetMs;
-      status.textContent = '分析建议：BPM ' + result.bpm +
-        (confidentPhase ? ' · 起拍偏移 ' + result.beatOffsetMs + ' ms' : ' · 起拍偏移可信度偏低，保留原值') +
-        ' · 节拍规律度 ' + Math.round(result.confidence * 100) +
-        '%。这是估算值，请试听并按实际音乐微调。';
+      audioAnalysis = MihayouChartAnalysis.analyzeAudioBuffer(decodedBuffer);
+      $('bpm').value = audioAnalysis.bpm;
+      $('beatOffsetMs').value = audioAnalysis.beatOffsetMs;
+      status.textContent = '分析建议：BPM ' + audioAnalysis.bpm +
+        ' · 起拍偏移 ' + audioAnalysis.beatOffsetMs + ' ms · 节拍规律度 ' +
+        Math.round(audioAnalysis.confidence * 100) + '% · 起音 ' +
+        audioAnalysis.analyzedOnsets + ' 个。正在按强起音生成；请试听确认。';
       $('btnGenerate').click();
     } catch (e) {
-      status.textContent = '自动分析未完成：' + e.message + '。你仍可手动填写 BPM 或使用 Tap Tempo。';
+      audioAnalysis = null;
+      status.textContent = '自动分析未完成：' + e.message + '。仍可手动填写 BPM，或用上方 Tap Tempo。';
     }
   });
 
@@ -903,7 +783,8 @@
         leadInMs: Math.round(Number($('leadInMs').value)),
         tailOutMs: Math.round(Number($('tailOutMs').value)),
         durationMs: Math.round(Number($('durationMs').value)),
-        seed: Math.round(Number($('seed').value))
+        seed: Math.round(Number($('seed').value)),
+        onsets: audioAnalysis ? audioAnalysis.onsets : null
       };
       if (!opts.audioField) throw new Error('audio 字段不能为空');
     } catch (e) {
@@ -923,7 +804,7 @@
         var base = opts.clipId + '-' + d + '-' + opts.version;
         files.push({ name: base + '.json', text: dumpChart(chart), mime: 'application/json;charset=utf-8' });
         files.push({ name: base + '.txt', text: dumpLabels(chart), mime: 'text/plain;charset=utf-8' });
-        log(g, '[OK][' + d + '] ' + plan.obstacles.length + ' 个障碍 · 最小间隔 ' + (check.minGapMs || '-') + 'ms · ±' + chart.judgementWindowMs + 'ms', 'ok');
+        log(g, '[OK][' + d + '] ' + plan.obstacles.length + ' 个障碍 · 最小间隔 ' + (check.minGapMs || '-') + 'ms · ±' + chart.judgementWindowMs + 'ms' + (opts.onsets ? ' · 起音加权' : ''), 'ok');
       });
     } catch (e) {
       log(g, '生成失败：' + e.message, 'err');
@@ -935,7 +816,7 @@
     activeTab = 'easy';
     renderResult();
     drawTimeline();
-    log(g, '全部 3 档谱面已通过 game.js 规则与 380ms 蓝牙冷却校验，可在上方直接试听！', 'ok');
+    log(g, '全部 3 档谱面已通过游戏规则与 380ms 冷却校验，可在上方试听并微调。', 'ok');
   });
 
   function renderResult() {
@@ -973,12 +854,12 @@
   });
   $('btnSaveFolder').disabled = typeof window.showDirectoryPicker !== 'function';
   $('btnSaveFolder').title = $('btnSaveFolder').disabled
-    ? '当前浏览器不支持文件夹写入，可分别下载 JSON、标签和曲库片段'
-    : '选择目标文件夹，保存所有难度谱面、标签、曲库片段和导入说明';
+    ? '当前浏览器不支持直接保存文件夹，可使用 JSON / 标签下载按钮'
+    : '一次选择文件夹，保存所有难度、标签与曲库片段';
   $('btnSaveFolder').addEventListener('click', async function () {
     if (!generated) return;
     if (typeof window.showDirectoryPicker !== 'function') {
-      log($('genLog'), '当前浏览器不支持文件夹写入，请使用单独下载按钮。', 'warn');
+      log($('genLog'), '当前浏览器不支持直接保存文件夹，请使用上方下载按钮。', 'warn');
       return;
     }
     try {
@@ -991,23 +872,21 @@
       });
       files.push({
         name: 'README-导入说明.txt',
-        text: '1. 将原音频复制到游戏 public/game/ 目录，并按谱面 audio 字段命名。\n' +
-          '2. 将曲库片段追加到 public/game/songs-catalog.js 的 SONGS 数组。\n' +
-          '3. 曲库片段已内嵌三档谱面；单独导出的 JSON 与标签文件可作为备份或用于外部编辑。\n' +
-          '4. 自动分析仅提供 BPM 和起拍建议；接入游戏前请试听并人工校准。\n',
+        text: '1. 将对应音频文件复制到游戏 public/game/ 目录，并按谱面 audio 字段命名。\n' +
+          '2. 打开 songs-catalog.js，将曲库片段追加到 SONGS 数组。\n' +
+          '3. 重启或刷新游戏，选择新曲目试听。\n' +
+          '谱面由浏览器音频分析辅助生成，提交前请试听和人工检查。\n',
         mime: 'text/plain;charset=utf-8'
       });
-      for (var i = 0; i < files.length; i++) {
-        var handle = await directory.getFileHandle(files[i].name, { create: true });
+      for (var fi = 0; fi < files.length; fi++) {
+        var handle = await directory.getFileHandle(files[fi].name, { create: true });
         var writable = await handle.createWritable();
-        await writable.write(files[i].text);
+        await writable.write(files[fi].text);
         await writable.close();
       }
-      log($('genLog'), '已保存 ' + files.length + ' 个曲包文件；音频需按 README 单独复制。', 'ok');
+      log($('genLog'), '已保存 ' + files.length + ' 个曲包文件到所选文件夹。', 'ok');
     } catch (error) {
-      if (error.name !== 'AbortError') {
-        log($('genLog'), '保存曲包失败：' + error.message, 'err');
-      }
+      if (error.name !== 'AbortError') log($('genLog'), '保存曲包失败：' + error.message, 'err');
     }
   });
   $('btnCopyCatalog').addEventListener('click', function () {
