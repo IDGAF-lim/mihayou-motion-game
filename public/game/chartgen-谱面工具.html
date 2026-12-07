@@ -443,7 +443,7 @@
   function clearLog(el) { el.innerHTML = ''; }
 
   /* ---------- Web Audio 音频解码与实时试听 ---------- */
-  var audioCtx = null, decodedBuffer = null, playSource = null;
+  var audioCtx = null, decodedBuffer = null, playSource = null, audioFileTicket = 0;
   var playing = false, playStartCtxTime = 0, playOffsetSec = 0, rafId = 0, lastCueIdx = -1;
   var generated = null, reverseChart = null, activeTab = 'easy', audioAnalysis = null;
 
@@ -462,10 +462,11 @@
       fr.readAsArrayBuffer(file);
     });
   }
-  async function loadAudioForPreview(file) {
+  async function loadAudioForPreview(file, ticket) {
     var ctx = ensureAudioCtx();
     var buf = await readArrayBuffer(file);
     var ab = await ctx.decodeAudioData(buf.slice(0));
+    if (ticket !== undefined && ticket !== audioFileTicket) return null;
     stopPlayback();
     decodedBuffer = ab;
     playOffsetSec = 0;
@@ -717,6 +718,7 @@
   $('audioFile').addEventListener('change', async function () {
     var f = this.files && this.files[0];
     if (!f) return;
+    var ticket = ++audioFileTicket;
     var g = $('genLog');
     var slug = slugify(f.name);
     if (slug === 'clip') {
@@ -730,6 +732,7 @@
     $('songTitle').value = basename(f.name).replace(/\.[^./\\]+$/, '').replace(/[_-]+/g, ' ').trim() || slug;
     audioAnalysis = null;
     generated = null;
+    decodedBuffer = null;
     $('genResult').style.display = 'none';
     $('btnAutoGenerate').disabled = true;
     $('analysisStatus').textContent = '正在读取音乐并测量时长…';
@@ -739,12 +742,14 @@
       log(g, '已载入音频：' + normAudio + '，chartId 前缀 = ' + slug, 'ok');
     }
     try {
-      var ms = await loadAudioForPreview(f);
+      var ms = await loadAudioForPreview(f, ticket);
+      if (ticket !== audioFileTicket) return;
       $('durationMs').value = ms;
       $('btnAutoGenerate').disabled = false;
       $('analysisStatus').textContent = '音乐已就绪。点击“自动分析并生成三档”，或先试听后手动调整参数。';
       log(g, 'Web Audio 解码实测时长：' + ms + ' ms（上方试听器已就绪）', 'ok');
     } catch (e) {
+      if (ticket !== audioFileTicket) return;
       $('analysisStatus').textContent = '音频读取失败，请检查格式后重新选择。';
       log(g, '音频解码失败：' + e.message + '，请手动填写 durationMs', 'err');
     }
